@@ -48,10 +48,18 @@ describe("progressSteps", () => {
     const done = {
       ...thread,
       claim: { id: 9, status: "COMPLETED" },
+      handover: {
+        ...handover,
+        claimStatus: "COMPLETED",
+        appointment: { ...handover.appointment, status: "ACCEPTED" },
+      },
     } as ConversationThread;
     expect(progressSteps(done).every((step) => step.state === "done")).toBe(
       true,
     );
+    const legacy = { ...done, handover: null };
+    expect(progressSteps(legacy)[2].state).toBe("todo");
+    expect(progressSteps(legacy)[3].hint).toBe("0/2 bên đã xác nhận");
   });
   it("tracks found-it chats by the LOST item status", () => {
     const open = {
@@ -74,5 +82,14 @@ describe("progressSteps", () => {
       "Sảnh A",
     );
     expect(handoverMessage("disputed", handover as never, "Ví")).toBe("");
+    expect(
+      handoverMessage("confirmed", handover as never, "Ví", "OWNER"),
+    ).toContain("xác nhận giao");
+    expect(
+      handoverMessage("confirmed", handover as never, "Ví", "OWNER"),
+    ).not.toContain("Mình đã xác nhận nhận");
+    expect(
+      handoverMessage("confirmed", handover as never, "Ví", "CLAIMANT"),
+    ).toContain("xác nhận nhận được");
   });
 });

@@ -61,6 +61,11 @@ export function MessagesPage() {
       : undefined;
   const canSchedule =
     handoverThread?.claim?.status === "APPROVED" &&
+    handoverThread.item.status === "CLAIMED" &&
+    !(
+      handoverThread.handover?.dispute &&
+      !handoverThread.handover.dispute.resolvedAt
+    ) &&
     !handoverThread.handover?.ownerConfirmedAt &&
     !handoverThread.handover?.claimantConfirmedAt;
   async function postNote(content: string) {
@@ -85,7 +90,12 @@ export function MessagesPage() {
     setContextRefresh((value) => value + 1);
     if (handoverThread)
       void postNote(
-        handoverMessage(change, handover, handoverThread.item.title),
+        handoverMessage(
+          change,
+          handover,
+          handoverThread.item.title,
+          handoverThread.role as "OWNER" | "CLAIMANT",
+        ),
       );
   }
   useEffect(() => {
@@ -434,6 +444,17 @@ export function MessagesPage() {
                     key={handoverThread.claim.id}
                     claimId={handoverThread.claim.id}
                     role={handoverThread.role as "OWNER" | "CLAIMANT"}
+                    item={handoverThread.item}
+                    ownerName={
+                      handoverThread.role === "OWNER"
+                        ? user?.fullName
+                        : context?.peer?.fullName
+                    }
+                    claimantName={
+                      handoverThread.role === "CLAIMANT"
+                        ? user?.fullName
+                        : context?.peer?.fullName
+                    }
                     variant="chat"
                     openForm={scheduleSignal}
                     revision={revision}

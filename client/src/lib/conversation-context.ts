@@ -43,10 +43,14 @@ export function progressSteps(thread: ConversationThread): ProgressStep[] {
       ],
       [
         "Thống nhất lịch hẹn",
-        handover?.appointment?.status === "ACCEPTED" || status === "COMPLETED",
+        handover?.appointment?.status === "ACCEPTED",
         "Đề xuất ngay trong khung chat",
       ],
-      ["Hai bên xác nhận trao đồ", status === "COMPLETED"],
+      [
+        "Hoàn tất bàn giao",
+        status === "COMPLETED",
+        `${Number(Boolean(handover?.ownerConfirmedAt)) + Number(Boolean(handover?.claimantConfirmedAt))}/2 bên đã xác nhận`,
+      ],
     );
   } else {
     const closed =
@@ -58,10 +62,14 @@ export function progressSteps(thread: ConversationThread): ProgressStep[] {
       ["Chủ đồ đóng tin", closed, "Sau khi nhận lại đồ"],
     );
   }
-  const firstOpen = steps.findIndex(([, done]) => !done);
+  const firstOpen =
+    thread.claim?.status === "COMPLETED"
+      ? -1
+      : steps.findIndex(([, done]) => !done);
   return steps.map(([label, done, hint], index) => ({
     label,
-    hint: index === firstOpen ? hint : undefined,
+    hint:
+      index === firstOpen || (thread.claim && index === 3) ? hint : undefined,
     state: done ? "done" : index === firstOpen ? "current" : "todo",
   }));
 }
@@ -79,6 +87,7 @@ export function handoverMessage(
   change: string,
   handover: Handover,
   title: string,
+  role: "OWNER" | "CLAIMANT" = "CLAIMANT",
 ) {
   const slot = handover.appointment
     ? `${time(handover.appointment.at)} tại ${handover.appointment.place}`
@@ -89,7 +98,9 @@ export function handoverMessage(
     case "accepted":
       return `✅ Đã chốt lịch hẹn: ${slot}. Hẹn gặp bạn!`;
     case "confirmed":
-      return `📦 Mình đã nhận được “${title}”. Cảm ơn bạn rất nhiều!`;
+      return role === "OWNER"
+        ? `📦 Mình đã xác nhận giao “${title}”.${handover.claimStatus === "COMPLETED" ? " Hai bên đã xác nhận, bàn giao hoàn tất." : " Bạn xác nhận sau khi nhận được đồ nhé."}`
+        : `📦 Mình đã xác nhận nhận được “${title}”.${handover.claimStatus === "COMPLETED" ? " Hai bên đã xác nhận, bàn giao hoàn tất." : " Đang chờ người giao xác nhận."}`;
     default:
       return "";
   }

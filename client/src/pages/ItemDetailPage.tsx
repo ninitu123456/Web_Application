@@ -486,6 +486,7 @@ function Detail({ item }: { item: Item }) {
             {tab === "claims" ? (
               <ReceivedClaims
                 itemId={item.id}
+                item={item}
                 canAct={owner}
                 onReady={setClaimsReady}
               />

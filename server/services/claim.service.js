@@ -192,9 +192,10 @@ export function createClaimService(repository) {
         if (claim.status !== 'APPROVED' || item.status !== 'CLAIMED') throw conflict();
         const handover = source.findHandover ? await source.findHandover(claimId) : undefined;
         if (handover?.disputed_at && !handover.dispute_resolved_at) throw conflict('Bàn giao đang được ban quản trị xem xét khiếu nại');
+        if (!handover?.owner_confirmed_at || !handover?.claimant_confirmed_at) throw conflict('Cả người giao và người nhận cần xác nhận bàn giao');
         if (!await source.updateClaim(claimId, 'APPROVED', 'COMPLETED', 'completed_at')) throw conflict();
         if (!await source.returnItem()) throw conflict();
-        await source.audit(identity.id, 'CLAIM_COMPLETED', claimId, { itemId: String(itemId) });
+        await source.audit(identity.id, 'CLAIM_COMPLETED', claimId, { itemId: String(itemId), confirmedByBoth: true });
         await source.notifyClaim('CLAIM_COMPLETED', claimId);
         return claimDto(await source.findClaimForUpdate(claimId));
       });

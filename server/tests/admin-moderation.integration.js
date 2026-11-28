@@ -192,7 +192,8 @@ test('F04/F05: atomic moderation and dispute regression on isolated MySQL', { ti
       assert.ok(!JSON.stringify(approved).includes('SECRET_PROOF_MARKER'));
       for (const entry of entries) await assert.rejects(() => admins.resolveClaim(admin, entry.id, { decision: 'REJECT', reason: 'Repeat' }), (e) => e.status === 409);
       await assert.rejects(() => admins.moderateClose(admin, item.id, { reason: 'Close' }), (e) => e.status === 409);
-      await claims.complete(owner, entries[1].id);
+      await claims.confirmHandover(people[1], entries[1].id);
+      await claims.confirmHandover(owner, entries[1].id);
       await assert.rejects(() => admins.resolveClaim(admin, entries[1].id, { decision: 'REJECT', reason: 'Repeat' }), (e) => e.status === 409);
       const next = await fresh();
       assert.equal((await admins.resolveClaim(admin, next.entries[0].id, { decision: 'REJECT', reason: 'One' })).item.status, 'CLAIM_PENDING');
@@ -481,7 +482,8 @@ test('F04/F05: atomic moderation and dispute regression on isolated MySQL', { ti
         assert.equal((await set('PUBLIC')).status, 200);
         assert.ok((await allMatches(matching, another.id)).some(row => row.itemId === item.id), 'restoration recomputes matches skipped while hidden');
         assert.equal((await set('HIDDEN')).status, 200);
-        await claims.approve(owner, entries[0].id); await claims.complete(owner, entries[0].id);
+        await claims.approve(owner, entries[0].id);
+        await claims.confirmHandover(people[0], entries[0].id); await claims.confirmHandover(owner, entries[0].id);
         assert.equal((await state(item.id)).item.status, 'RETURNED');
         assert.equal((await set('PUBLIC')).status, 200);
         assert.equal((await items.get(item.id)).status, 'RETURNED', 'restore never reopens returned Items');

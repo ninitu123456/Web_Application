@@ -174,7 +174,8 @@ test('shadow candidates stay consistent after terminal transitions and concurren
       const { left, right } = await pair();
       const claim = await claims.create(adminIdentity, right.item.id, { proofDescription: 'Review proof' });
       await claims.approve(identity, claim.id);
-      await race(left, right, () => claims.complete(identity, claim.id));
+      await claims.confirmHandover(adminIdentity, claim.id);
+      await race(left, right, () => claims.confirmHandover(identity, claim.id));
       assert.equal(await count(left, right), 0);
       const [[item]] = await query(pool, 'SELECT status FROM items WHERE item_id=?', [right.item.id]);
       assert.equal(item.status, 'RETURNED');
@@ -190,7 +191,8 @@ test('shadow candidates stay consistent after terminal transitions and concurren
       await query(pool, 'DROP TABLE ai_visual_candidates, ai_visual_jobs, item_image_embeddings');
       assert.equal((await disabledService.close(identity, ownerClose.item.id)).status, 'CLOSED');
       assert.equal((await moderation.moderateClose(adminIdentity, adminClose.item.id, { reason: 'No AI schema' })).item.status, 'CLOSED');
-      assert.equal((await claims.complete(identity, claim.id)).status, 'COMPLETED');
+      await claims.confirmHandover(adminIdentity, claim.id);
+      assert.equal((await claims.confirmHandover(identity, claim.id)).claimStatus, 'COMPLETED');
     });
   } finally {
     if (pool) await pool.end();

@@ -147,7 +147,10 @@ test('Match email durable requests, dispatch barriers and lease recovery on disp
           await bounded(barrier.ready);
           if (operation === 'hide') await admins.setItemVisibility(admin, Number(f.lost), { visibility: 'HIDDEN', reason: 'Synthetic email barrier' });
           if (operation === 'close') await items.close(owner, Number(f.lost));
-          if (operation === 'return') await claims.complete(admin, claim.id);
+          if (operation === 'return') {
+            await claims.confirmHandover(owner, claim.id);
+            await claims.confirmHandover(admin, claim.id);
+          }
           if (operation === 'suspend') await admins.setUserStatus(admin, Number(owner.id), 'SUSPENDED');
         } finally { barrier.release(); await task; }
         assert.equal(requests, 0);
