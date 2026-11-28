@@ -143,7 +143,7 @@ test('Phase 5 integration: real notifications, reports, transactions and additiv
       await claims.approve(owner, first.id);
       assert.equal(String((await eventRows(`CLAIM_APPROVED:${first.id}`))[0].user_id), claimant.id);
       assert.equal(String((await eventRows(`CLAIM_REJECTED:${second.id}`))[0].user_id), other.id);
-      await claims.complete(owner, first.id);
+      await claims.confirmHandover(claimant, first.id); await claims.confirmHandover(owner, first.id);
       assert.equal(String((await eventRows(`CLAIM_COMPLETED:${first.id}`))[0].user_id), claimant.id);
       const rejected = await createClaim(await makeItem()); await claims.reject(owner, rejected.id);
       assert.equal((await eventRows(`CLAIM_REJECTED:${rejected.id}`)).length, 1);
@@ -209,7 +209,7 @@ test('Phase 5 integration: real notifications, reports, transactions and additiv
       assert.equal((await request(http,path,{token:owner.token})).status,404);assert.equal((await request(http,path,{token:admin.token})).status,404);
       await query(pool,"INSERT INTO activity_logs(user_id,action,entity_type,entity_id,details,created_at) VALUES(?,'ITEM_HIDDEN','ITEM',?,'{}',UTC_TIMESTAMP())",[admin.id,found.id]);
       assert.equal((await request(http,path,{token:claimant.token})).json.data.kind,'CLAIM_HISTORY');
-      await claims.complete(owner,claim.id);
+      await claims.confirmHandover(claimant,claim.id); await claims.confirmHandover(owner,claim.id);
       assert.equal((await request(http,path,{token:claimant.token})).json.data.kind,'CLAIM_HISTORY');
     });
 
@@ -229,7 +229,10 @@ test('Phase 5 integration: real notifications, reports, transactions and additiv
         const target = await makeItem(); let claim;
         if (!['NEW_MATCH', 'NEW_CLAIM'].includes(event)) claim = await createClaim(target);
         if (event === 'AUTO_REJECT') await createClaim(target, other);
-        if (event === 'CLAIM_COMPLETED') await claims.approve(owner, claim.id);
+        if (event === 'CLAIM_COMPLETED') {
+          await claims.approve(owner, claim.id);
+          await claims.confirmHandover(claimant, claim.id);
+        }
         if (event === 'NEW_MATCH') await makeItem('LOST', claimant);
         let matchingInserts = 0;
         const faulty = faultyPool((sql, values) => sql.startsWith('INSERT INTO notifications') &&
@@ -240,7 +243,7 @@ test('Phase 5 integration: real notifications, reports, transactions and additiv
           if (event === 'NEW_MATCH') await makeItem('FOUND', other, {}, createItemService(createItemRepository(faulty)));
           else if (event === 'NEW_CLAIM') await createClaim(target, claimant, badClaims);
           else if (event === 'CLAIM_REJECTED') await badClaims.reject(owner, claim.id);
-          else if (event === 'CLAIM_COMPLETED') await badClaims.complete(owner, claim.id);
+          else if (event === 'CLAIM_COMPLETED') await badClaims.confirmHandover(owner, claim.id);
           else await badClaims.approve(owner, claim.id);
         }, (error) => error.code === 'ER_SIGNAL_EXCEPTION');
         assert.equal(faulty.injected, true); assert.deepEqual(await snapshot(), before);

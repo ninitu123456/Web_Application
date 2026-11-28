@@ -54,7 +54,7 @@ Chỉ lưu cặp có điểm ≥ 50. Điểm là độ tương đồng, không p
 
 **Gợi ý bằng hình ảnh (AI).** Mỗi ảnh tải lên tạo một job trong cùng transaction. Worker `ai-visual/` dùng model CLIP (pretrained, chạy CPU) để sinh vector 512 chiều, rồi so cosine với ảnh của các bài loại đối diện. Chủ bài thấy kết quả trong mục "Gợi ý cho bạn". AI chỉ gợi ý, không tự tạo Match hay xác nhận Claim. Cấu hình production xem [triển khai](../docs/deployment.md#gợi-ý-bằng-hình-ảnh-ai).
 
-**Claim và bàn giao.** Người nhận đồ gửi Claim (`PENDING`) kèm bằng chứng. Chủ bài duyệt (`APPROVED`) hoặc từ chối (`REJECTED`), rồi xác nhận đã bàn giao (`COMPLETED`). Mọi bước chạy trong transaction có khóa dòng, nên một món đồ không thể có hai Claim cùng được duyệt.
+**Claim và bàn giao.** Người nhận đồ gửi Claim (`PENDING`) kèm bằng chứng. Chủ bài duyệt (`APPROVED`) hoặc từ chối (`REJECTED`). Người giao và người nhận xác nhận riêng qua `/handover/confirm`; chỉ xác nhận thứ hai mới hoàn tất Claim (`COMPLETED`) và chuyển bài sang `RETURNED`. Endpoint `/complete` cũng chặn hoàn tất khi thiếu xác nhận hai bên. Mọi bước chạy trong transaction có khóa dòng, nên một món đồ không thể có hai Claim cùng được duyệt.
 
 **Ảnh.** Lưu trên Cloudinary với public ID do server sinh (UUID). Kiểm tra MIME và chữ ký byte; tối đa 5 ảnh, 5 MiB mỗi ảnh. Ảnh bị xóa được dọn qua hàng đợi để không còn file mồ côi khi transaction lỗi.
 

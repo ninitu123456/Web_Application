@@ -5,7 +5,7 @@ import { api, errorText, invalidate } from "../lib/api";
 import { useResource } from "../lib/hooks";
 import type { Claim, Item, VerificationQuestion } from "../lib/types";
 import { ReportButton } from "../components/ReportButton";
-import { HandoverPanel } from "../components/HandoverPanel";
+import { HandoverPanel, handoverItem } from "../components/HandoverPanel";
 import {
   Button,
   ConfirmDialog,
@@ -148,18 +148,19 @@ export function ClaimModal({
     </Modal>
   );
 }
-type Action = "approve" | "reject" | "complete";
+type Action = "approve" | "reject";
 const actionLabel: Record<Action, string> = {
   approve: "Chấp thuận",
   reject: "Từ chối",
-  complete: "Xác nhận bàn giao",
 };
 export function ReceivedClaims({
   itemId,
+  item,
   canAct,
   onReady,
 }: {
   itemId: number;
+  item?: Item;
   canAct: boolean;
   onReady?: (ready: boolean) => void;
 }) {
@@ -251,41 +252,35 @@ export function ReceivedClaims({
                 <span className="eyebrow">BẰNG CHỨNG SỞ HỮU</span>
                 <p>{claim.proofDescription}</p>
               </div>
-              {canAct && ["APPROVED", "COMPLETED"].includes(claim.status) && (
-                <HandoverPanel claimId={claim.id} role="OWNER" />
+              {["APPROVED", "COMPLETED"].includes(claim.status) && (
+                <HandoverPanel
+                  claimId={claim.id}
+                  role="OWNER"
+                  item={item ? handoverItem(item) : undefined}
+                  claimantName={claim.claimant?.fullName}
+                  readOnly={!canAct}
+                />
               )}
               <ReportButton
                 targetType="CLAIM"
                 targetId={claim.id}
                 label="Báo cáo yêu cầu này"
               />
-              {canAct && (
+              {canAct && claim.status === "PENDING" && (
                 <div className="actions">
-                  {claim.status === "PENDING" && (
-                    <>
-                      <Button
-                        disabled={busy}
-                        variant="secondary"
-                        onClick={() => setAction({ claim, type: "reject" })}
-                      >
-                        Từ chối
-                      </Button>
-                      <Button
-                        disabled={busy}
-                        onClick={() => setAction({ claim, type: "approve" })}
-                      >
-                        Chấp thuận →
-                      </Button>
-                    </>
-                  )}
-                  {claim.status === "APPROVED" && (
-                    <Button
-                      disabled={busy}
-                      onClick={() => setAction({ claim, type: "complete" })}
-                    >
-                      Xác nhận bàn giao →
-                    </Button>
-                  )}
+                  <Button
+                    disabled={busy}
+                    variant="secondary"
+                    onClick={() => setAction({ claim, type: "reject" })}
+                  >
+                    Từ chối
+                  </Button>
+                  <Button
+                    disabled={busy}
+                    onClick={() => setAction({ claim, type: "approve" })}
+                  >
+                    Chấp thuận →
+                  </Button>
                 </div>
               )}
             </article>
@@ -304,15 +299,13 @@ export function ReceivedClaims({
         >
           {action.type === "approve"
             ? "Đồ vật sẽ chuyển sang chờ bàn giao. Các yêu cầu đang chờ khác sẽ bị từ chối."
-            : action.type === "complete"
-              ? "Chỉ xác nhận khi đã trao đồ vật cho đúng người. Đồ vật sẽ chuyển sang đã trao lại."
-              : "Người gửi sẽ không thể tạo lại yêu cầu cho bài đăng này."}
+            : "Người gửi sẽ không thể tạo lại yêu cầu cho bài đăng này."}
         </ConfirmDialog>
       )}
     </section>
   );
 }
-/** Requests on the user's own FOUND posts that still need a decision or handover. */
+/** Keep returned items visible so both parties can revisit the handover record. */
 function ReceivedForMe() {
   const mine = useResource<Item[]>("/items/mine", { limit: 100 });
   if (mine.loading) return <Loading />;
@@ -320,7 +313,7 @@ function ReceivedForMe() {
   const active = (mine.data?.data ?? []).filter(
     (item) =>
       item.type === "FOUND" &&
-      (item.status === "CLAIM_PENDING" || item.status === "CLAIMED"),
+      ["CLAIM_PENDING", "CLAIMED", "RETURNED"].includes(item.status),
   );
   if (!active.length)
     return (
@@ -343,6 +336,7 @@ function ReceivedForMe() {
           </header>
           <ReceivedClaims
             itemId={item.id}
+            item={item}
             canAct={item.visibility !== "HIDDEN"}
           />
         </section>
@@ -433,7 +427,7 @@ export function MyClaimsPage() {
                     </div>
                     <StatusBadge status={claim.status} group="claim" />
                   </div>
-                  {claim.status !== "REJECTED" && (
+                  {claim.status === "PENDING" && (
                     <ClaimStepper status={claim.status} />
                   )}
                   {claim.item && (
@@ -472,8 +466,8 @@ export function MyClaimsPage() {
                   />
                   {claim.status === "APPROVED" && (
                     <p className="notice">
-                      Yêu cầu đã được chấp thuận. Hẹn lịch nhận đồ bên dưới; chủ
-                      bài hoàn tất sau khi trao đồ.
+                      Yêu cầu đã được chấp thuận. Hai bên hẹn gặp và mỗi người
+                      xác nhận phần việc của mình sau khi trao đồ.
                       {claim.item?.visibility !== "HIDDEN" && (
                         <Link
                           className="button secondary"
@@ -484,8 +478,22 @@ export function MyClaimsPage() {
                       )}
                     </p>
                   )}
-                  {claim.status === "APPROVED" && (
-                    <HandoverPanel claimId={claim.id} role="CLAIMANT" />
+                  {["APPROVED", "COMPLETED"].includes(claim.status) && (
+                    <HandoverPanel
+                      claimId={claim.id}
+                      role="CLAIMANT"
+                      item={
+                        claim.item
+                          ? {
+                              id: claim.itemId,
+                              title: claim.item.title,
+                              status: claim.item.status,
+                              category: claim.item.category,
+                              visibility: claim.item.visibility,
+                            }
+                          : undefined
+                      }
+                    />
                   )}
                   {claim.completedAt && (
                     <p className="muted">

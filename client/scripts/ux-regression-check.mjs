@@ -598,7 +598,18 @@ export async function uxRegressionCheck({
     await expect(
       page.getByRole("heading", { name: "UX finder", exact: true }),
     ).toBeVisible();
-    await request(peerToken, "/claims/" + claim.id + "/complete", {}, "PATCH");
+    await request(
+      ownerToken,
+      "/claims/" + claim.id + "/handover/confirm",
+      {},
+      "PATCH",
+    );
+    await request(
+      peerToken,
+      "/claims/" + claim.id + "/handover/confirm",
+      {},
+      "PATCH",
+    );
     const completed = await openNotice(
       page,
       ownerEmail,

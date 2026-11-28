@@ -245,7 +245,8 @@ test('real CLIP: upload -> jobs -> embeddings -> matching -> owner API -> browse
       const [[beforeReturn]] = await query(pool, 'SELECT COUNT(*) n FROM ai_visual_candidates WHERE found_item_id=?', [created.id]);
       assert.ok(Number(beforeReturn.n) > 0, 'handover starts with real candidates');
       const claim = await claims.create(owner, created.id, { proofDescription: 'Non-sensitive isolated handover proof' });
-      await claims.approve(finder, claim.id); await claims.complete(finder, claim.id);
+      await claims.approve(finder, claim.id);
+      await claims.confirmHandover(owner, claim.id); await claims.confirmHandover(finder, claim.id);
       const [[state]] = await query(pool, 'SELECT status FROM items WHERE item_id=?', [created.id]); assert.equal(state.status, 'RETURNED');
       await assertAbsent(created.id);
       const [[afterReturn]] = await query(pool, 'SELECT COUNT(*) n FROM ai_visual_candidates WHERE found_item_id=?', [created.id]); assert.equal(Number(afterReturn.n), 0);

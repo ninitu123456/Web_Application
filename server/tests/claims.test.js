@@ -11,6 +11,7 @@ function fixture({ itemType = 'FOUND', status = 'OPEN', questions } = {}) {
   const item = { item_id: '4', user_id: owner.id, type: itemType, status };
   const claims = [];
   const logs = [];
+  const handovers = new Map();
   let nextId = 1;
   const repository = {
     async findClaimItemId(id) { return claims.find((claim) => claim.claim_id === String(id))?.item_id; },
@@ -20,6 +21,13 @@ function fixture({ itemType = 'FOUND', status = 'OPEN', questions } = {}) {
       const source = {
         async notifyClaim(type, claimId) { assert.ok(['NEW_CLAIM', 'CLAIM_APPROVED', 'CLAIM_REJECTED', 'CLAIM_COMPLETED'].includes(type)); assert.ok(claims.some((claim) => claim.claim_id === String(claimId))); },
         async findItem() { return item; },
+        async findHandover(claimId) { return handovers.get(String(claimId)); },
+        async saveHandover(claimId, fields) {
+          const row = handovers.get(String(claimId)) ?? {};
+          for (const [key, value] of Object.entries(fields)) row[key] = value === 'NOW' ? new Date().toISOString() : value;
+          handovers.set(String(claimId), row);
+          return row;
+        },
         ...(questions ? { async questions() { return questions; }, async saveAnswers(claimId, rows) { answers.push(...rows.map((row) => ({ claimId: String(claimId), ...row }))); } } : {}),
         async findClaimForUpdate(claimId) { return claims.find((claim) => claim.claim_id === String(claimId)); },
         async findClaimByClaimant(userId) { return claims.find((claim) => claim.claimant_id === String(userId)); },
@@ -47,7 +55,7 @@ function fixture({ itemType = 'FOUND', status = 'OPEN', questions } = {}) {
       return operation(source);
     }
   };
-  return { item, claims, logs, answers, service: createClaimService(repository) };
+  return { item, claims, logs, answers, handovers, service: createClaimService(repository) };
 }
 
 test('Claim validation requires trimmed evidence and forbids client-selected fields', () => {
@@ -109,7 +117,7 @@ test('rejecting last pending Claim reopens item; rejecting one among pending Cla
   await assert.rejects(() => state.service.reject(owner, b.id), (error) => error.status === 409);
 });
 
-test('completion requires APPROVED Claim and CLAIMED Item before returning it', async () => {
+test('legacy completion requires both recorded confirmations and valid Claim/Item states', async () => {
   const state = fixture();
   const pending = await state.service.create(claimant, 4, { proofDescription: 'proof' });
   await assert.rejects(() => state.service.complete(owner, pending.id), (error) => error.status === 409);
@@ -119,10 +127,56 @@ test('completion requires APPROVED Claim and CLAIMED Item before returning it', 
   await assert.rejects(() => state.service.complete(owner, pending.id), (error) => error.status === 409);
   assert.equal(state.claims[0].status, 'APPROVED');
   state.item.status = 'CLAIMED';
+  await assert.rejects(() => state.service.complete(owner, pending.id), (error) => error.status === 409);
+  state.handovers.set(String(pending.id), { owner_confirmed_at: '2026-10-29T00:00:00.000Z' });
+  await assert.rejects(() => state.service.complete(owner, pending.id), (error) => error.status === 409);
+  state.handovers.set(String(pending.id), { claimant_confirmed_at: '2026-10-29T00:00:00.000Z' });
+  await assert.rejects(() => state.service.complete(owner, pending.id), (error) => error.status === 409);
+  state.handovers.get(String(pending.id)).owner_confirmed_at = '2026-10-29T00:00:00.000Z';
   const done = await state.service.complete(owner, pending.id);
   assert.equal(done.status, 'COMPLETED'); assert.ok(done.reviewedAt); assert.ok(done.completedAt);
   assert.equal(state.item.status, 'RETURNED');
   await assert.rejects(() => state.service.complete(owner, pending.id), (error) => error.status === 409);
+});
+
+for (const [first, second] of [[owner, claimant], [claimant, owner]]) {
+  test(`two-sided handover: ${first.id} confirms first, repetition is inert, second completes`, async () => {
+    const state = fixture();
+    const claim = await state.service.create(claimant, 4, { proofDescription: 'proof' });
+    await state.service.approve(owner, claim.id);
+    const initial = await state.service.handover(owner, claim.id);
+    assert.equal(initial.appointment, null);
+    assert.equal(initial.ownerConfirmedAt, null);
+    assert.equal(initial.claimantConfirmedAt, null);
+    await assert.rejects(() => state.service.confirmHandover(unrelated, claim.id), error => error.status === 403);
+    await assert.rejects(() => state.service.confirmHandover({ id: '99', role: 'ADMIN' }, claim.id), error => error.status === 403);
+    const partial = await state.service.confirmHandover(first, claim.id);
+    assert.equal(partial.claimStatus, 'APPROVED'); assert.equal(state.item.status, 'CLAIMED');
+    const repeated = await state.service.confirmHandover(first, claim.id);
+    assert.deepEqual(repeated, partial);
+    assert.equal(state.logs.filter(row => row.action === 'HANDOVER_CONFIRMED').length, 1);
+    await assert.rejects(() => state.service.complete(owner, claim.id), error => error.status === 409);
+    await assert.rejects(() => state.service.proposeAppointment(first, claim.id, { appointmentAt: '2026-12-01T00:00:00Z', place: 'Library' }), error => error.status === 409);
+    const done = await state.service.confirmHandover(second, claim.id);
+    assert.equal(done.claimStatus, 'COMPLETED'); assert.equal(state.item.status, 'RETURNED');
+    assert.ok(done.ownerConfirmedAt && done.claimantConfirmedAt);
+    assert.equal(state.logs.filter(row => row.action === 'CLAIM_COMPLETED').length, 1);
+    await assert.rejects(() => state.service.confirmHandover(first, claim.id), error => error.status === 409);
+  });
+}
+
+test('appointment agreement belongs to the other party and open disputes block handover', async () => {
+  const state = fixture();
+  const claim = await state.service.create(claimant, 4, { proofDescription: 'proof' });
+  await state.service.approve(owner, claim.id);
+  await state.service.proposeAppointment(owner, claim.id, { appointmentAt: '2026-12-01T00:00:00Z', place: 'Library' });
+  await assert.rejects(() => state.service.acceptAppointment(owner, claim.id), error => error.status === 409);
+  assert.equal((await state.service.acceptAppointment(claimant, claim.id)).appointment.status, 'ACCEPTED');
+  await state.service.disputeHandover(claimant, claim.id, { reason: 'Wrong item' });
+  for (const person of [owner, claimant]) await assert.rejects(() => state.service.confirmHandover(person, claim.id), error => error.status === 409);
+  await assert.rejects(() => state.service.complete(owner, claim.id), error => error.status === 409);
+  state.handovers.get(String(claim.id)).dispute_resolved_at = new Date().toISOString();
+  assert.equal((await state.service.confirmHandover(owner, claim.id)).claimStatus, 'APPROVED');
 });
 
 test('Claim reads expose evidence only to claimant, owner, or inspection ADMIN; unrelated users are forbidden', async () => {

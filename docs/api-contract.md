@@ -321,7 +321,7 @@ Cả ba endpoint chỉ dành cho chủ bài (`USER` hoặc `ADMIN` đang `ACTIVE
 | GET | `/api/items/:id/claims` | Chủ bài `FOUND` hoặc `ADMIN` | `page?`, `limit?` | `200` – Claim của bài |
 | PATCH | `/api/claims/:id/approve` | Chủ bài `FOUND` | — | `200` – Claim `APPROVED`, bài `CLAIMED` |
 | PATCH | `/api/claims/:id/reject` | Chủ bài `FOUND` | — | `200` – Claim `REJECTED` |
-| PATCH | `/api/claims/:id/complete` | Chủ bài `FOUND` | — | `200` – Claim `COMPLETED`, bài `RETURNED` |
+| PATCH | `/api/claims/:id/complete` | Chủ bài `FOUND` | — | Endpoint tương thích; chỉ hoàn tất khi đã lưu đủ xác nhận hai bên, thiếu xác nhận trả `409` |
 | GET | `/api/claims/:id/handover` | Chủ bài, người gửi Claim hoặc `ADMIN` | — | `200` – Trạng thái bàn giao |
 | PUT | `/api/claims/:id/handover/appointment` | Chủ bài hoặc người gửi Claim | `appointmentAt` (ISO, trong 60 ngày tới), `place` | `200` – Lịch hẹn `PROPOSED` |
 | PATCH | `/api/claims/:id/handover/appointment/accept` | Bên **không** đề xuất lịch | — | `200` – Lịch hẹn `ACCEPTED` |
@@ -329,6 +329,8 @@ Cả ba endpoint chỉ dành cho chủ bài (`USER` hoặc `ADMIN` đang `ACTIVE
 | POST | `/api/claims/:id/handover/dispute` | Chủ bài hoặc người gửi Claim | `reason` | `200` – Mở khiếu nại, tạm khóa xác nhận/hoàn tất |
 
 `:id` trong `/api/claims/:id/...` là mã Claim. Bàn giao chỉ áp dụng cho Claim `APPROVED`/`COMPLETED`.
+
+Giao diện dùng `/handover/confirm` cho cả hai bên. Người gọi chỉ xác nhận phần việc của mình; bên nào cũng có thể xác nhận trước, không bắt buộc đã chốt lịch hẹn. Xác nhận đầu giữ Claim `APPROVED` và bài `CLAIMED`; xác nhận thứ hai chuyển nguyên tử sang `COMPLETED`/`RETURNED`. Gửi lặp từ cùng bên khi còn chờ không ghi lại dấu thời gian. Khiếu nại chưa xử lý hoặc bàn giao đã hoàn tất chặn xác nhận. Dữ liệu hoàn tất cũ có thể thiếu dấu thời gian; không suy diễn thành hai xác nhận.
 
 ```json
 {

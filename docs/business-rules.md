@@ -284,7 +284,9 @@ Mỗi bài `FOUND` có tối đa một Claim `APPROVED` hoặc `COMPLETED`. Khi 
 
 ### `BR-CLAIM-06` — Hoàn tất bàn giao
 
-Chỉ Claim `APPROVED` mới hoàn tất được. Khi hoàn tất, trong cùng một transaction: Claim chuyển `COMPLETED`, bài chuyển `RETURNED`.
+Chỉ Claim `APPROVED` trên bài `CLAIMED` mới xác nhận bàn giao được. Chủ bài `FOUND` là người giao; người gửi Claim được duyệt là người nhận, không bắt buộc có bài `LOST`.
+
+Mỗi bên xác nhận phần việc của mình qua `/handover/confirm`; bên nào cũng có thể xác nhận trước và không bắt buộc đã chốt lịch hẹn. Xác nhận đầu chỉ lưu dấu thời gian, giữ Claim `APPROVED` và bài `CLAIMED`. Xác nhận thứ hai làm Claim chuyển `COMPLETED`, bài chuyển `RETURNED`, ghi nhật ký và thông báo trong cùng transaction. Khiếu nại chưa xử lý khóa xác nhận. Endpoint `/complete` cũng yêu cầu đã lưu đủ hai dấu thời gian, không cho hoàn tất một chiều. Không tự đóng bài `LOST`.
 
 ### `BR-CLAIM-07` — Từ chối Claim
 

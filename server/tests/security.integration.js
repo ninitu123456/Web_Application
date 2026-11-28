@@ -171,7 +171,9 @@ test('Phase 7 real HTTP/JWT/MySQL: authorization, injection, upload, rollback an
       assert.equal((await send(`/api/claims/${claim.id}/approve`, other, { method: 'PATCH' })).status, 403);
       assert.equal((await send(`/api/claims/${claim.id}/approve`, admin, { method: 'PATCH' })).status, 403);
       assert.equal((await send(`/api/claims/${claim.id}/approve`, owner, { method: 'PATCH' })).status, 200);
-      assert.equal((await send(`/api/claims/${claim.id}/complete`, owner, { method: 'PATCH' })).status, 200);
+      assert.equal((await send(`/api/claims/${claim.id}/complete`, owner, { method: 'PATCH' })).status, 409);
+      assert.equal((await send(`/api/claims/${claim.id}/handover/confirm`, owner, { method: 'PATCH' })).status, 200);
+      assert.equal((await send(`/api/claims/${claim.id}/handover/confirm`, claimant, { method: 'PATCH' })).json.data.claimStatus, 'COMPLETED');
       assert.ok(!(await allMatches(matching, lost.id)).some((m) => m.itemId === found.id));
       assert.equal(Number((await query(pool, 'SELECT COUNT(*) AS total FROM matches WHERE lost_item_id=? AND found_item_id=?', [lost.id, found.id]))[0][0].total), 1);
       const report = await send('/api/reports', claimant, { method: 'POST', body: { targetType: 'ITEM', targetId: found.id, reason: xss, description: "'; DROP TABLE claims; --" } });
@@ -282,8 +284,9 @@ test('Phase 7 real HTTP/JWT/MySQL: authorization, injection, upload, rollback an
         assert.equal((await eventRows(`CLAIM_${decision.status}:${first.id}`)).length, 1);
 
         const completedItem = await makeItem(), completion = await makeClaim(completedItem); await claims.approve(owner, completion.id);
+        await claims.confirmHandover(claimant, completion.id);
         concurrent = barrierPool(pool, lockedItem); service = createClaimService(createClaimRepository(concurrent));
-        const completions = await Promise.allSettled([service.complete(owner, completion.id), service.complete(owner, completion.id)]);
+        const completions = await Promise.allSettled([service.confirmHandover(owner, completion.id), service.confirmHandover(owner, completion.id)]);
         assert.equal(concurrent.arrivals, 2); assert.equal(completions.filter((r) => r.status === 'fulfilled').length, 1);
         assert.equal(completions.find((r) => r.status === 'rejected').reason.status, 409);
         assert.equal((await items.get(completedItem.id)).status, 'RETURNED'); assert.equal((await eventRows(`CLAIM_COMPLETED:${completion.id}`)).length, 1);

@@ -186,7 +186,12 @@ test('Claim integration: private evidence, state machine, MySQL transactions and
       assert.equal((await request(http, `/api/claims/${createdClaim.json.data.id}/approve`, { method: 'PATCH', token: ownerToken })).status, 200);
       assert.equal((await query(pool, 'SELECT status FROM items WHERE item_id=?', [found]))[0][0].status, 'CLAIMED');
       assert.equal((await create(found, thirdToken)).status, 409);
-      assert.equal((await request(http, `/api/claims/${createdClaim.json.data.id}/complete`, { method: 'PATCH', token: ownerToken })).status, 200);
+      assert.equal((await request(http, `/api/claims/${createdClaim.json.data.id}/complete`, { method: 'PATCH', token: ownerToken })).status, 409);
+      const first = await request(http, `/api/claims/${createdClaim.json.data.id}/handover/confirm`, { method: 'PATCH', token: ownerToken });
+      assert.equal(first.status, 200); assert.equal(first.json.data.claimStatus, 'APPROVED');
+      assert.equal((await request(http, `/api/claims/${createdClaim.json.data.id}/complete`, { method: 'PATCH', token: ownerToken })).status, 409);
+      const second = await request(http, `/api/claims/${createdClaim.json.data.id}/handover/confirm`, { method: 'PATCH', token: secondToken });
+      assert.equal(second.status, 200); assert.equal(second.json.data.claimStatus, 'COMPLETED');
       assert.deepEqual(await statuses(found), ['COMPLETED']);
       assert.equal((await query(pool, 'SELECT status FROM items WHERE item_id=?', [found]))[0][0].status, 'RETURNED');
       assert.equal((await request(http, `/api/claims/${createdClaim.json.data.id}/complete`, { method: 'PATCH', token: ownerToken })).status, 409);
@@ -243,7 +248,8 @@ test('Claim integration: private evidence, state machine, MySQL transactions and
       const [claims] = await query(pool, 'SELECT * FROM claims WHERE item_id=? ORDER BY claim_id', [itemId]);
       const [logs] = await query(pool, "SELECT * FROM activity_logs WHERE entity_type='CLAIM' AND JSON_UNQUOTE(JSON_EXTRACT(details, '$.itemId'))=? ORDER BY log_id", [String(itemId)]);
       const [notifications] = await query(pool, 'SELECT * FROM notifications ORDER BY notification_id');
-      return { items, claims, logs, notifications };
+      const [handovers] = await query(pool, 'SELECT h.* FROM claim_handovers h JOIN claims c ON c.claim_id=h.claim_id WHERE c.item_id=? ORDER BY h.claim_id', [itemId]);
+      return { items, claims, logs, notifications, handovers };
     }
     const claimWrite = (sql) => sql.startsWith('UPDATE claims SET status = ?');
     const auditWrite = (sql) => sql.startsWith('INSERT INTO activity_logs');
@@ -255,8 +261,13 @@ test('Claim integration: private evidence, state machine, MySQL transactions and
         ['competitor update', (sql) => sql.startsWith("UPDATE claims SET status = 'REJECTED'")],
         ['competitor audit after rejection', (sql, values) => auditWrite(sql) && values[1] === 'CLAIM_REJECTED']] },
       { action: 'reject', failures: [['claim update', claimWrite], ['rejection audit', auditWrite], ['item reopen', itemWrite('OPEN')]] },
-      { action: 'complete', failures: [['claim update', claimWrite], ['item return', itemWrite('RETURNED')], ['completion audit', auditWrite]] }
+      { action: 'complete', failures: [['claim update', claimWrite], ['item return', itemWrite('RETURNED')], ['completion audit', (sql, values) => auditWrite(sql) && values[1] === 'CLAIM_COMPLETED']] }
     ];
+    const perform = (target, action, claimId) => action === 'complete' ? target.confirmHandover(owner, claimId) : target[action](owner, claimId);
+    async function prepareCompletion(claimId) {
+      await service.approve(owner, claimId);
+      await service.confirmHandover({ id: String(secondLogin.json.data.user.id), role: 'USER' }, claimId);
+    }
     for (const { action, failures } of operationCases) {
       for (const [boundary, matches] of failures) {
         await t.test(`${action}: SQL failure at ${boundary} rolls back Claim, Item, competitors and audit`, async () => {
@@ -265,39 +276,39 @@ test('Claim integration: private evidence, state machine, MySQL transactions and
           if (action !== 'create') {
             const made = await create(found, secondToken); assert.equal(made.status, 201); claimId = made.json.data.id;
             if (action === 'approve') assert.equal((await create(found, thirdToken)).status, 201);
-            if (action === 'complete') await service.approve(owner, claimId);
+            if (action === 'complete') await prepareCompletion(claimId);
           }
           const before = await snapshot(found);
           const faulty = failingService(matches);
           await assert.rejects(() => action === 'create'
             ? faulty.service.create({ id: String(secondLogin.json.data.user.id), role: 'USER' }, found, { proofDescription: 'rollback evidence' })
-            : faulty.service[action](owner, claimId), (error) => error.code === 'ER_SIGNAL_EXCEPTION' && /injected claim SQL failure/.test(error.message));
+            : perform(faulty.service, action, claimId), (error) => error.code === 'ER_SIGNAL_EXCEPTION' && /injected claim SQL failure/.test(error.message));
           assert.equal(faulty.injected(), true);
           assert.deepEqual(await snapshot(found), before);
           // A subsequent real request also checks that the pooled session has no
           // abandoned transaction/lock and that the failed operation can be retried.
           if (action === 'create') assert.equal((await create(found, secondToken)).status, 201);
-          else await service[action](owner, claimId);
+          else await perform(service, action, claimId);
         });
       }
     }
     for (const action of ['approve', 'complete']) {
       await t.test(`${action}: zero affected Item rows aborts and rolls back the Claim update`, async () => {
         const found = await makeItem(), made = await create(found, secondToken), claimId = made.json.data.id;
-        if (action === 'complete') await service.approve(owner, claimId);
+        if (action === 'complete') await prepareCompletion(claimId);
         const before = await snapshot(found);
         const faulty = failingService(itemWrite(action === 'approve' ? 'CLAIMED' : 'RETURNED'), { zeroRows: true });
-        await assert.rejects(() => faulty.service[action](owner, claimId), (error) => error.status === 409);
+        await assert.rejects(() => perform(faulty.service, action, claimId), (error) => error.status === 409);
         assert.equal(faulty.injected(), true); assert.deepEqual(await snapshot(found), before);
       });
     }
     for (const action of ['approve', 'reject', 'complete']) {
       await t.test(`${action}: zero affected Claim rows aborts without changing Item or audit`, async () => {
         const found = await makeItem(), made = await create(found, secondToken), claimId = made.json.data.id;
-        if (action === 'complete') await service.approve(owner, claimId);
+        if (action === 'complete') await prepareCompletion(claimId);
         const before = await snapshot(found);
         const faulty = failingService(claimWrite, { zeroRows: true });
-        await assert.rejects(() => faulty.service[action](owner, claimId), (error) => error.status === 409);
+        await assert.rejects(() => perform(faulty.service, action, claimId), (error) => error.status === 409);
         assert.equal(faulty.injected(), true); assert.deepEqual(await snapshot(found), before);
       });
     }
@@ -317,7 +328,11 @@ test('Claim integration: private evidence, state machine, MySQL transactions and
       const [logs] = await query(pool, "SELECT entity_id, action, details FROM activity_logs WHERE entity_type='CLAIM' ORDER BY log_id");
       const expected = { PENDING: [], APPROVED: ['CLAIM_APPROVED'], REJECTED: ['CLAIM_REJECTED'], COMPLETED: ['CLAIM_APPROVED', 'CLAIM_COMPLETED'] };
       for (const claim of claims) {
-        assert.deepEqual(logs.filter((log) => String(log.entity_id) === String(claim.claim_id)).map((log) => log.action), expected[claim.status]);
+        assert.deepEqual(logs.filter((log) => String(log.entity_id) === String(claim.claim_id) && log.action.startsWith('CLAIM_')).map((log) => log.action), expected[claim.status]);
+        if (claim.status === 'COMPLETED') {
+          const [[handover]] = await query(pool, 'SELECT owner_confirmed_at,claimant_confirmed_at FROM claim_handovers WHERE claim_id=?', [claim.claim_id]);
+          assert.ok(handover.owner_confirmed_at && handover.claimant_confirmed_at);
+        }
         assert.equal(JSON.stringify(logs).includes(claim.proof_description), false, 'Evidence appeared in audit logs');
       }
       assert.ok(logs.every((log) => claims.some((claim) => String(claim.claim_id) === String(log.entity_id))), 'Orphan Claim audit');
