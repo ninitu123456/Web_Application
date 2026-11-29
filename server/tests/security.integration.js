@@ -53,7 +53,7 @@ function barrierPool(pool, predicate) {
   } };
 }
 
-test('Phase 7 real HTTP/JWT/MySQL: authorization, injection, upload, rollback and five controlled race rounds', { timeout: 180000 }, async (t) => {
+test('Security integration over real HTTP/JWT/MySQL: authorization, injection, upload, rollback and five controlled race rounds', { timeout: 180000 }, async (t) => {
   const base = configFromEnv(), name = `findit_test_${randomBytes(12).toString('hex')}`;
   const connection = await connect(base, false);
   let created = false, pool, http;

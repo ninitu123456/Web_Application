@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { tables, metadata, createTable } from '../schema.js';
 import { assertExistingSchema, inspectTable } from './verify.js';
 import { withLock } from './connection.js';
-import { phase5Additions, phase5Alter } from '../phase5-schema.js';
+import { supportAdditions, supportAlter } from '../support-schema.js';
 
 export async function migrationFiles() {
   const directory = new URL('../migrations/', import.meta.url);
@@ -30,8 +30,8 @@ export async function migrationFiles() {
       { name: 'idx_items_created_at', columns: ['created_at'], sql: 'CREATE INDEX `idx_items_created_at` ON `items` (`created_at`)' }
   ];
   if (indexSql.replace(/\r\n/g, '\n').trim() !== indexes.map((index) => `${index.sql};`).join('\n')) throw new Error(`Migration differs from index definition: ${indexVersion}`);
-  const phase5Version = additiveMigrations[1], phase5Sql = await readFile(new URL(phase5Version, directory), 'utf8');
-  if (phase5Sql.replace(/\r\n/g, '\n').trim() !== Object.keys(phase5Additions).map(phase5Alter).join('\n')) throw new Error(`Migration differs from Phase 5 definition: ${phase5Version}`);
+  const supportVersion = additiveMigrations[1], supportSql = await readFile(new URL(supportVersion, directory), 'utf8');
+  if (supportSql.replace(/\r\n/g, '\n').trim() !== Object.keys(supportAdditions).map(supportAlter).join('\n')) throw new Error(`Migration differs from notification/report support definition: ${supportVersion}`);
   const visual = await Promise.all(visualTables.map(async (table, index) => {
     const version = visualMigrations[index];
     const sql = await readFile(new URL(version, directory), 'utf8');
@@ -54,7 +54,7 @@ export async function migrationFiles() {
   const chatClear = { version: chatClearVersion, sql: chatClearSql, table: featureTables.find((t) => t.name === 'conversations'), kind: 'chatClear', checksum: createHash('sha256').update(chatClearSql).digest('hex') };
   return [...initial, ...visual, ...features, claimProof, chatClear, { version: indexVersion, sql: indexSql, table: tables.find((table) => table.name === 'items'), kind: 'index', indexes,
     checksum: createHash('sha256').update(indexSql).digest('hex') },
-  { version: phase5Version, sql: phase5Sql, kind: 'phase5', checksum: createHash('sha256').update(phase5Sql).digest('hex') },
+  { version: supportVersion, sql: supportSql, kind: 'support', checksum: createHash('sha256').update(supportSql).digest('hex') },
   { version: visualCatalogSeed, sql: seedSql, kind: 'seed', checksum: createHash('sha256').update(seedSql).digest('hex') }].sort((a, b) => a.version.localeCompare(b.version));
 }
 async function history(connection, files) {
@@ -81,7 +81,7 @@ export async function verifyMigrations(connection, database) {
 export async function migrate(connection, database) {
   const files = await migrationFiles();
   return withLock(connection, database, async () => {
-    const existing = await assertExistingSchema(connection, database, { allowPendingAdditiveIndexes: true, allowPendingPhase5: true, allowPendingFeatures: true });
+    const existing = await assertExistingSchema(connection, database, { allowPendingAdditiveIndexes: true, allowPendingSupport: true, allowPendingFeatures: true });
     if (!existing.includes(metadata.name) && existing.length) throw new Error('Existing tables have no migration history; manual review required');
     let rows = [];
     if (existing.includes(metadata.name)) rows = await history(connection, files);
@@ -95,9 +95,9 @@ export async function migrate(connection, database) {
     for (const file of files) {
       const row = rows.find((entry) => entry.version === file.version);
       if (row?.status === 'applied') continue;
-      if (file.kind === 'phase5') {
+      if (file.kind === 'support') {
         const [duplicates] = await connection.query("SELECT reporter_id FROM reports WHERE status IN ('PENDING','REVIEWING') GROUP BY reporter_id, target_type, COALESCE(item_id, reported_user_id, claim_id) HAVING COUNT(*) > 1 LIMIT 1");
-        if (duplicates.length) throw new Error('Duplicate open Reports; manual review required before Phase 5 migration');
+        if (duplicates.length) throw new Error('Duplicate open Reports; manual review required before notification/report support migration');
       }
       if (!row) await connection.execute(
         "INSERT INTO _schema_migrations (version, checksum, status, started_at) VALUES (?, ?, 'running', UTC_TIMESTAMP())", [file.version, file.checksum]);
@@ -118,13 +118,13 @@ export async function migrate(connection, database) {
       } else if (file.kind === 'claimProof') {
         const [[column]] = await connection.query("SELECT IS_NULLABLE AS nullable FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME='claims' AND COLUMN_NAME='proof_description'", [database]);
         if (column?.nullable === 'NO') await connection.query(file.sql);
-      } else if (file.kind === 'phase5') {
+      } else if (file.kind === 'support') {
         // Each ALTER is atomic on MySQL 8. A rerun accepts only the exact
         // before/after table shape, never repairs arbitrary partial definitions.
-        for (const name of Object.keys(phase5Additions)) {
+        for (const name of Object.keys(supportAdditions)) {
           const table = tables.find((table) => table.name === name);
-          const [columns] = await connection.execute('SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME=? AND COLUMN_NAME=?', [database, name, Object.keys(phase5Additions[name].columns)[0]]);
-          if (!columns.length) await connection.query(phase5Alter(name));
+          const [columns] = await connection.execute('SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME=? AND COLUMN_NAME=?', [database, name, Object.keys(supportAdditions[name].columns)[0]]);
+          if (!columns.length) await connection.query(supportAlter(name));
           const problems = await inspectTable(connection, database, table, { allowPendingFeatures: true });
           if (problems.length) throw new Error(problems.join('\n'));
         }
@@ -135,7 +135,7 @@ export async function migrate(connection, database) {
           else if (JSON.stringify(rows.map((row) => row.name)) !== JSON.stringify(index.columns)) throw new Error(`Index ${index.name} differs from expected definition`);
         }
       }
-      const problems = file.table ? await inspectTable(connection, database, file.table, { allowPendingAdditiveIndexes: file.kind === 'table', allowPendingPhase5: true, allowPendingFeatures: true }) : [];
+      const problems = file.table ? await inspectTable(connection, database, file.table, { allowPendingAdditiveIndexes: file.kind === 'table', allowPendingSupport: true, allowPendingFeatures: true }) : [];
       if (problems.length) throw new Error(problems.join('\n'));
       await connection.execute("UPDATE _schema_migrations SET status = 'applied', applied_at = UTC_TIMESTAMP() WHERE version = ?", [file.version]);
       applied++;

@@ -7,7 +7,7 @@ Database MySQL 8 của FindIt, triển khai theo [ERD](../docs/erd.md), [yêu c�
 | Thành phần | Nội dung |
 | --- | --- |
 | Bảng | 11 bảng nghiệp vụ, 4 bảng tài khoản và chat, 6 bảng tương tác và bàn giao, 11 bảng AI, cộng bảng kỹ thuật `_schema_migrations` |
-| `schema.js`, `features-schema.js`, `phase5-schema.js` | Nguồn định nghĩa cấu trúc; `db:build` sinh SQL từ đây |
+| `schema.js`, `features-schema.js`, `support-schema.js` | Nguồn định nghĩa cấu trúc; `db:build` sinh SQL từ đây |
 | `migrations/` | 38 file SQL áp dụng theo thứ tự trong manifest |
 | `database-schema.sql` | Bản xuất toàn bộ cấu trúc (32 bảng và `_schema_migrations`), sinh từ cùng nguồn |
 | `seeds/` | Dữ liệu mẫu cho môi trường dev |

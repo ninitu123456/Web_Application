@@ -53,7 +53,7 @@ jobs:
         if: always()
         with:
           name: unit-coverage
-          path: coverage/audit3/unit/
+          path: coverage/reports/unit/
           if-no-files-found: error
           retention-days: 7
   integration:
@@ -81,7 +81,7 @@ jobs:
         if: always()
         with:
           name: integration-coverage
-          path: coverage/audit3/integration/
+          path: coverage/reports/integration/
           if-no-files-found: error
           retention-days: 7
   coverage-integrity:
@@ -98,15 +98,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: unit-coverage
-          path: coverage/audit3/unit/
+          path: coverage/reports/unit/
       - uses: actions/download-artifact@v4
         with:
           name: integration-coverage
-          path: coverage/audit3/integration/
+          path: coverage/reports/integration/
       - run: npm run test:coverage:combined
       - uses: actions/upload-artifact@v4
         with:
           name: combined-coverage
-          path: coverage/audit3/combined/
+          path: coverage/reports/combined/
           if-no-files-found: error
           retention-days: 7

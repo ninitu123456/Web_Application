@@ -10,7 +10,7 @@ import { createDbPool, query } from '../config/db.js';
 import { createHealthRepository } from '../repositories/health.repository.js';
 import { createHealthService } from '../services/health.service.js';
 
-test('F08: real saturated pool keeps one pending health acquisition, releases late session and recovers', { timeout: 15000 }, async () => {
+test('real saturated pool keeps one pending health acquisition, releases late session and recovers', { timeout: 15000 }, async () => {
   const pool = createDbPool();
   const held = [];
   try {
@@ -34,7 +34,7 @@ test('F08: real saturated pool keeps one pending health acquisition, releases la
   } finally { for (const connection of held) connection.release(); await pool.end(); }
 });
 
-for (const phase of ['setup', 'select']) test(`F08: real ${phase} response blackhole meets 1s deadline and destroys once`, { timeout: 15000 }, async () => {
+for (const phase of ['setup', 'select']) test(`real ${phase} response blackhole meets 1s deadline and destroys once`, { timeout: 15000 }, async () => {
   const base = configFromEnv(), sockets = new Set(); let drop = false;
   const proxy = net.createServer((client) => {
     const upstream = net.connect(base.port, '127.0.0.1'); sockets.add(client); sockets.add(upstream);

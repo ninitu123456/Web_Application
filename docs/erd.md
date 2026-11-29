@@ -1,6 +1,6 @@
 # FindIt — Thiết kế cơ sở dữ liệu (ERD)
 
-Tài liệu mô tả thiết kế logic của database MySQL 8. Định nghĩa vật lý nằm trong `database/schema.js`, `database/features-schema.js`, `database/phase5-schema.js` và thư mục `database/migrations/`; cách cài đặt và vận hành xem [README database](../database/README.md).
+Tài liệu mô tả thiết kế logic của database MySQL 8. Định nghĩa vật lý nằm trong `database/schema.js`, `database/features-schema.js`, `database/support-schema.js` và thư mục `database/migrations/`; cách cài đặt và vận hành xem [README database](../database/README.md).
 
 ## 1. Quy ước
 

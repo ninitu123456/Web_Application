@@ -6,14 +6,14 @@ import { createHealthRepository } from '../repositories/health.repository.js';
 import { serve } from './helpers.js';
 import { readHealthConfig, readSecurityConfig } from '../config/env.js';
 
-test('F08: health configuration has explicit safe defaults and rejects invalid timer/limit values', () => {
+test('health configuration has explicit safe defaults and rejects invalid timer/limit values', () => {
   assert.deepEqual(readHealthConfig({}), { timeoutMs: 1000 });
   assert.equal(readSecurityConfig({}).healthMax, 60);
   for (const value of ['0', '-1', 'NaN', '1.5', '2147483648']) assert.throws(() => readHealthConfig({ HEALTH_PROBE_TIMEOUT_MS: value }));
   assert.throws(() => readSecurityConfig({ RATE_LIMIT_HEALTH_MAX: '0' }));
 });
 
-test('F08: readiness has a separate IP quota before probing, including HEAD and route variants', async () => {
+test('readiness has a separate IP quota before probing, including HEAD and route variants', async () => {
   let calls = 0;
   const http = await serve({ healthService: { async check() { calls++; return {}; } }, security: { healthMax: 2 } });
   try {
@@ -28,7 +28,7 @@ test('F08: readiness has a separate IP quota before probing, including HEAD and 
   } finally { await http.close(); }
 });
 
-test('F08: concurrent checks share a probe and success/failure caches expire independently', async () => {
+test('concurrent checks share a probe and success/failure caches expire independently', async () => {
   let calls = 0, now = 0, fail = false;
   const service = createHealthService({ async checkConnection() {
     calls++; await delay(5);
@@ -46,7 +46,7 @@ test('F08: concurrent checks share a probe and success/failure caches expire ind
   await service.check({ fresh: true }); assert.equal(calls, 4);
 });
 
-test('F08: timed-out acquisition stays admitted until settled and never dispatches late SQL', async () => {
+test('timed-out acquisition stays admitted until settled and never dispatches late SQL', async () => {
   let resolve, acquisitions = 0, queries = 0, releases = 0;
   const pool = { getConnection() { acquisitions++; return new Promise((done) => { resolve = done; }); } };
   const repository = createHealthRepository(pool, { timeoutMs: 25 });
@@ -58,7 +58,7 @@ test('F08: timed-out acquisition stays admitted until settled and never dispatch
   assert.equal(queries, 0); assert.equal(releases, 1);
 });
 
-test('F08: setup/query deadline destroys once and late success cannot become readiness success', async () => {
+test('setup/query deadline destroys once and late success cannot become readiness success', async () => {
   for (const stalled of ['setup', 'select']) {
     let resolve, queries = 0, destroyed = 0, released = 0;
     const connection = {

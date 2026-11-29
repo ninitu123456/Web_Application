@@ -30,7 +30,7 @@ export function utcBoundary(day, seconds, utcOffset = 0) {
 const summaryColumns ='c.claim_id,c.item_id,c.claimant_id,c.status,c.submitted_at,c.reviewed_at,c.completed_at';
 export function createAdminModerationRepository(pool) {
   return {
-    // Matching advisory lock precedes BEGIN. F07 locks role exclusively then
+    // Matching advisory lock precedes BEGIN. Admin suspension locks role exclusively then
     // users; moderation shares role then actor. Owner paths: Item -> Claims.
     // Image writes/cleanup lock Item only, cursor scan is independent.
     // Lookup/report writers never wait for Items. All FK user locks are shared.
