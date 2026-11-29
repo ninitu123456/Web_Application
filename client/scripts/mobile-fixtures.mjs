@@ -29,7 +29,7 @@ export const items = [1, 2, 3, 4].map((id) => ({
   location: { id: 1, name: "Thư viện tầng 2, khu tự học sinh viên" },
   color: "Trắng",
   eventDate: "2026-11-27",
-  status: "OPEN",
+  status: id === 3 ? "CLAIMED" : "OPEN",
   visibility: "PUBLIC",
   images: [1, 2, 3, 4, 5].map((n) => ({
     id: n,
@@ -208,7 +208,7 @@ export async function installFixtures(
     else if (/^\/admin\/items\/\d+$/.test(path))
       data = items[Number(path.split("/").at(-1)) - 1];
     else if (path === "/admin/claims")
-      list(claims.map((c) => ({ ...c, item: items[2] })));
+      list(claims.map((c) => ({ ...c, item: c.item })));
     else if (path === "/admin/reports/1")
       data = {
         id: 1,
@@ -251,6 +251,7 @@ export async function installFixtures(
           {
             item: {
               ...items[2],
+              status: "CLAIMED",
               imageUrl: items[2].images[0].url,
               category: "Điện tử",
               location: "Thư viện",
