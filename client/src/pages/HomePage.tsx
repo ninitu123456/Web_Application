@@ -6,7 +6,7 @@ import { useGSAP } from "@gsap/react";
 import { Icon } from "../components/Icon";
 import { ItemArt, RobotMascot } from "../components/Illustrations";
 import { EmptyState, ErrorState, ItemCard } from "../components/ui";
-import { AI_BANNER, HERO_CARDS, HERO_STATS } from "../content/marketing";
+import { HERO_CARDS, HERO_STATS } from "../content/marketing";
 import { invalidate } from "../lib/api";
 import { useResource } from "../lib/hooks";
 import type { Item } from "../lib/types";
@@ -443,47 +443,6 @@ function Home() {
             Xem tất cả trong Khám phá{" "}
             <Icon name="arrow" width="16" height="16" />
           </Link>
-        </div>
-      </section>
-
-      <section className="v3-wrap home-section">
-        <div className="ai-banner reveal">
-          <div className="ai-copy">
-            <span className="ai-chip">
-              <Icon name="sparkle" width="14" height="14" /> AI ghép cặp
-            </span>
-            <h2>
-              Đăng một lần,
-              <br />
-              AI tìm giúp bạn mỗi ngày.
-            </h2>
-            <p>
-              Khi có tin mới giống đồ của bạn, FindIt báo ngay kèm mức độ trùng
-              khớp.
-            </p>
-            <Link className="button light" to="/dang-bai/tim-truoc">
-              Bắt đầu tìm đồ <Icon name="arrow" width="16" height="16" />
-            </Link>
-          </div>
-          <div className="ai-pair" aria-hidden="true">
-            <div className="ai-card one">
-              <ItemArt
-                kind={AI_BANNER.lost.kind}
-                surface={AI_BANNER.lost.surface}
-              />
-              <strong>{AI_BANNER.lost.title}</strong>
-              <span className="badge status-lost">Bị mất</span>
-            </div>
-            <div className="ai-card two">
-              <ItemArt
-                kind={AI_BANNER.found.kind}
-                surface={AI_BANNER.found.surface}
-              />
-              <strong>{AI_BANNER.found.title}</strong>
-              <span className="badge status-found">Nhặt được</span>
-            </div>
-            <span className="ai-score">{AI_BANNER.score}</span>
-          </div>
         </div>
       </section>
     </div>

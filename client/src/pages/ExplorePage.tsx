@@ -89,7 +89,7 @@ export function ExplorePage() {
     change({ keyword: keyword.trim() });
   }
   const lookupName = (rows: Lookup[] | undefined, id: string) =>
-    rows?.find((row) => String(row.id) === id)?.name || `#${id}`;
+    rows?.find((row) => String(row.id) === id)?.name || "Không xác định";
 
   const chips: { key: string; label: string }[] = [];
   if (params.get("keyword"))

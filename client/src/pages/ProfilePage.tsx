@@ -1,48 +1,74 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { api, errorText, invalidate } from "../lib/api";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { invalidate } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useChat } from "../lib/chat";
 import { useResource } from "../lib/hooks";
-import type { Claim, Item, User, UserStats } from "../lib/types";
-import { AccountShell } from "../components/AccountShell";
+import type { Claim, Item, UserStats } from "../lib/types";
+import { AccountHeader } from "../components/AccountShell";
 import { Icon } from "../components/Icon";
 import {
-  Button,
-  Input,
-  ItemCard,
-  useToast,
-  Loading,
-  ErrorState,
+  dateLabel,
   EmptyState,
+  ErrorState,
+  ItemImage,
+  Loading,
+  StatusBadge,
 } from "../components/ui";
-import {
-  AiFoundCard,
-  RecentChats,
-  itemProgress,
-} from "../components/OverviewWidgets";
+import { AiFoundCard, RecentChats } from "../components/OverviewWidgets";
 
-export function ProfilePage() {
-  return (
-    <AccountShell hub>
-      <Overview />
-      <ProfileForm />
-    </AccountShell>
-  );
+/** The name people are called by: the last word of a Vietnamese full name. */
+export function givenName(fullName?: string | null) {
+  return (fullName || "").trim().split(/\s+/).at(-1) || "bạn";
 }
 
+export function ProfilePage() {
+  const location = useLocation();
+  // Old links pointed at the settings form on this page.
+  if (location.hash === "#cai-dat")
+    return <Navigate to="/ho-so/cai-dat" replace />;
+  return <Overview />;
+}
+
+const shortDate = (value: string) => dateLabel(value).slice(0, 5);
+
 function Overview() {
+  const { user } = useAuth();
   const mine = useResource<Item[]>("/items/mine", { limit: 100 });
   const claims = useResource<Claim[]>("/claims/mine", { limit: 50 });
   const chat = useChat();
   const summary = useResource<UserStats>("/users/me/stats");
   const totals = summary.data?.data;
-  if (mine.loading || claims.loading) return <Loading />;
+  const header = (
+    <AccountHeader
+      title={`Xin chào, ${givenName(user?.fullName)}`}
+      lead="Đây là những việc đang chờ bạn hôm nay."
+      action={
+        <Link className="button primary" to="/dang-bai">
+          <Icon name="plus" width="17" height="17" /> Đăng tin mới
+        </Link>
+      }
+    />
+  );
+  if (mine.loading || claims.loading)
+    return (
+      <section className="page-section">
+        {header}
+        <Loading />
+      </section>
+    );
   if (mine.error || claims.error)
-    return <ErrorState error={mine.error || claims.error} retry={invalidate} />;
+    return (
+      <section className="page-section">
+        {header}
+        <ErrorState error={mine.error || claims.error} retry={invalidate} />
+      </section>
+    );
   const items = mine.data?.data ?? [];
   const sent = claims.data?.data ?? [];
-  const open = items.filter((item) => item.status === "OPEN").length;
+  // Same definition as /users/me/stats: open or waiting for review.
+  const active = items.filter((item) =>
+    ["OPEN", "CLAIM_PENDING"].includes(item.status),
+  );
   const pending = items.filter((item) => item.status === "CLAIM_PENDING");
   const handover = items.filter((item) => item.status === "CLAIMED");
   const returned = items.filter(
@@ -53,74 +79,74 @@ function Overview() {
     items.filter((item) => item.type === "LOST" && item.status === "RETURNED")
       .length;
   const approved = sent.filter((claim) => claim.status === "APPROVED");
+  const waiting = totals?.incomingPendingClaims ?? pending.length;
   const stats = [
     {
       icon: "box",
       tone: "blue",
-      value: totals?.posts.active ?? open,
+      value: totals?.posts.active ?? active.length,
       label: "Tin đang mở",
-      sub: `Trên tổng ${totals?.posts.total ?? items.length} tin đã đăng`,
+      sub: `${active.filter((item) => item.type === "LOST").length} Bị mất · ${active.filter((item) => item.type === "FOUND").length} Nhặt được`,
     },
     {
       icon: "shield",
       tone: "amber",
-      value: totals?.incomingPendingClaims ?? pending.length,
+      value: waiting,
       label: "Yêu cầu chờ bạn duyệt",
-      sub:
-        (totals?.incomingPendingClaims ?? pending.length)
-          ? "Cần bạn xem bằng chứng"
-          : "Không có yêu cầu mới",
+      sub: "Trên đồ bạn nhặt được",
     },
     {
       icon: "smile",
       tone: "green",
       value: returned,
       label: "Đồ đã trả lại",
-      sub: returned
-        ? `Bạn đã giúp ${returned} người`
-        : "Từ tin Nhặt được của bạn",
+      sub: "Từ tin Nhặt được của bạn",
     },
     {
       icon: "check",
       tone: "violet",
       value: received,
       label: "Đồ đã nhận lại",
-      sub: "Từ yêu cầu và tin Bị mất của bạn",
+      sub: "Từ tin Bị mất của bạn",
     },
   ] as const;
   const todos = [
-    ...pending.map((item) => ({
-      icon: "shield" as const,
-      tone: "amber",
-      title: "Có yêu cầu nhận lại đang chờ bạn duyệt",
-      sub: item.title,
-      to: `/do-vat/${item.id}?tab=claims#received-claims`,
-      action: "Duyệt ngay",
-    })),
-    ...handover.map((item) => ({
-      icon: "check" as const,
-      tone: "violet",
-      title: `Hoàn tất bàn giao “${item.title}”`,
-      sub: "Xác nhận khi đã trao đồ cho đúng người",
-      to: `/do-vat/${item.id}?tab=claims#received-claims`,
-      action: "Xem yêu cầu",
-    })),
-    ...approved.map((claim) => ({
-      icon: "message" as const,
-      tone: "blue",
-      title: `Yêu cầu “${claim.item?.title ?? `#${claim.itemId}`}” đã được chấp thuận`,
-      sub: "Nhắn tin để hẹn thời gian nhận đồ",
-      to: `/do-vat/${claim.itemId}#contact-action`,
-      action: "Liên hệ",
-    })),
+    ...pending.map((item) => (
+      <PendingTodo item={item} key={`pending-${item.id}`} />
+    )),
+    ...handover.map((item) => (
+      <Todo
+        key={`handover-${item.id}`}
+        image={item.images[0]?.url}
+        title={item.title}
+        category={item.category?.name}
+        kicker="Đã duyệt · hoàn tất bàn giao"
+        tone="violet"
+        to={`/do-vat/${item.id}?tab=claims#received-claims`}
+        action="Xem yêu cầu"
+      />
+    )),
+    ...approved.map((claim) => (
+      <Todo
+        key={`approved-${claim.id}`}
+        image={claim.item?.imageUrl ?? undefined}
+        title={claim.item?.title ?? "Một món đồ"}
+        category={claim.item?.category}
+        kicker="Đã được chấp thuận · hẹn lịch nhận đồ"
+        tone="blue"
+        to={`/do-vat/${claim.itemId}#contact-action`}
+        action="Hẹn lịch"
+      />
+    )),
   ];
   return (
-    <>
-      <div className="stat-grid">
+    <section className="page-section acc-overview">
+      {header}
+      <div className="acc-stats">
         {stats.map((stat) => (
-          <div className={`v3-card stat-card ${stat.tone}`} key={stat.label}>
-            <span className="stat-icon">
-              <Icon name={stat.icon} width="22" height="22" />
+          <div className={`acc-card acc-stat ${stat.tone}`} key={stat.label}>
+            <span className="acc-stat-icon">
+              <Icon name={stat.icon} width="20" height="20" />
             </span>
             <strong>{stat.value}</strong>
             <span>{stat.label}</span>
@@ -128,80 +154,60 @@ function Overview() {
           </div>
         ))}
       </div>
-      {totals && (
-        <p className="overview-meta">
-          <span>
-            <Icon name="eye" width="16" height="16" />{" "}
-            <strong>{totals.totalViews}</strong> lượt xem tin của bạn
-          </span>
-          <Link to="/da-luu">
-            <Icon name="heart" width="16" height="16" />{" "}
-            <strong>{totals.savedItems}</strong> tin đã lưu
-          </Link>
-          <span>
-            <Icon name="send" width="16" height="16" />{" "}
-            <strong>{totals.claims.sent}</strong> yêu cầu đã gửi
-          </span>
-        </p>
-      )}
-      <div className="overview-grid">
-        <section className="v3-card todo-card" aria-labelledby="todo-title">
-          <h2 id="todo-title">Việc cần làm</h2>
+      <div className="acc-overview-grid">
+        <section className="acc-card acc-todo" aria-labelledby="todo-title">
+          <h2 id="todo-title">
+            Việc cần làm
+            {todos.length > 0 && (
+              <b
+                className="acc-badge alert"
+                aria-label={`${todos.length} việc`}
+              >
+                {todos.length}
+              </b>
+            )}
+          </h2>
           {todos.length ? (
-            <ul>
-              {todos.map((todo) => (
-                <li key={todo.to + todo.title}>
-                  <span className={`todo-icon ${todo.tone}`}>
-                    <Icon name={todo.icon} />
-                  </span>
-                  <div>
-                    <strong>{todo.title}</strong>
-                    <small>{todo.sub}</small>
-                  </div>
-                  <Link className="button secondary" to={todo.to}>
-                    {todo.action}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <ul>{todos}</ul>
           ) : (
             <p className="muted">Không có việc nào đang chờ bạn. Tuyệt vời!</p>
           )}
         </section>
-        <div className="overview-side">
+        <div className="acc-overview-side">
           <AiFoundCard items={items} />
           <RecentChats revision={chat.revision} />
-          <aside className="v3-card quick-card">
-            <h2>Lối tắt</h2>
-            <Link to="/tin-nhan">
-              <Icon name="message" /> Tin nhắn
-              {chat.unread > 0 && (
-                <span className="tab-count">{chat.unread}</span>
-              )}
-            </Link>
-            <Link to="/da-luu">
-              <Icon name="heart" /> Tin đã lưu
-            </Link>
-            <Link to="/dang-bai/tim-truoc">
-              <Icon name="search" /> Tôi bị mất đồ
-            </Link>
-            <Link to="/dang-bai?type=FOUND">
-              <Icon name="box" /> Tôi nhặt được đồ
-            </Link>
-          </aside>
         </div>
       </div>
-      <section className="overview-items" aria-labelledby="mine-title">
-        <div className="section-row">
-          <h2 id="mine-title">Đồ của tôi</h2>
-          <Link className="link-more" to="/bai-dang-cua-toi">
-            Xem tất cả <Icon name="arrow" width="16" height="16" />
+      <section className="acc-card acc-recent" aria-labelledby="mine-title">
+        <div className="acc-card-head">
+          <h2 id="mine-title">Tin đăng gần đây</h2>
+          <Link className="acc-link" to="/bai-dang-cua-toi">
+            Quản lý trong Đồ của tôi{" "}
+            <Icon name="arrow" width="16" height="16" />
           </Link>
         </div>
         {items.length ? (
-          <div className="item-grid four">
+          <div className="acc-recent-grid">
             {items.slice(0, 4).map((item) => (
-              <ItemCard item={item} key={item.id} note={itemProgress(item)} />
+              <Link
+                className="acc-mini-card"
+                to={`/do-vat/${item.id}`}
+                key={item.id}
+              >
+                <span className="acc-mini-image">
+                  <ItemImage
+                    src={item.images[0]?.url}
+                    title={item.title}
+                    category={item.category?.name}
+                  />
+                </span>
+                <StatusBadge status={item.type} group="itemTypeShort" />
+                <strong>{item.title}</strong>
+                <small>
+                  {item.location?.name || "Chưa rõ địa điểm"} ·{" "}
+                  {shortDate(item.eventDate)}
+                </small>
+              </Link>
             ))}
           </div>
         ) : (
@@ -210,83 +216,66 @@ function Overview() {
           </EmptyState>
         )}
       </section>
-    </>
+    </section>
   );
 }
 
-function ProfileForm() {
-  const { user, updateUser } = useAuth();
-  const current = useResource<User>("/users/me");
-  useEffect(() => {
-    if (current.data) {
-      setName(current.data.data.fullName);
-      updateUser(current.data.data);
-    }
-  }, [current.data, updateUser]);
-  const [name, setName] = useState(user?.fullName || "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const lock = useRef(false);
-  const toast = useToast();
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (lock.current) return;
-    if (!name.trim() || Array.from(name.trim()).length > 150) {
-      setError("Họ tên cần từ 1 đến 150 ký tự.");
-      return;
-    }
-    lock.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await api<User>("/users/me", {
-        method: "PATCH",
-        body: { fullName: name.trim() },
-      });
-      updateUser(result.data);
-      setName(result.data.fullName);
-      invalidate();
-      toast("Đã cập nhật họ tên.");
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
+function Todo({
+  image,
+  title,
+  category,
+  kicker,
+  tone,
+  to,
+  action,
+  primary = false,
+}: {
+  image?: string;
+  title: string;
+  category?: string | null;
+  kicker: string;
+  tone: "amber" | "blue" | "violet";
+  to: string;
+  action: string;
+  primary?: boolean;
+}) {
   return (
-    <section
-      className="v3-card settings-card"
-      id="cai-dat"
-      aria-labelledby="settings-title"
-    >
-      <h2 id="settings-title">Cài đặt tài khoản</h2>
-      <form onSubmit={save} className="settings-form">
-        <Input
-          label="Họ và tên"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          disabled={busy}
-          autoComplete="name"
-        />
-        <Input
-          label="Email trường (không đổi được)"
-          value={user?.email || ""}
-          readOnly
-        />
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <Link className="button secondary" to="/quen-mat-khau">
-            Đổi mật khẩu
-          </Link>
-          <Button disabled={busy}>{busy ? "Đang lưu…" : "Lưu thay đổi"}</Button>
-        </div>
-      </form>
-    </section>
+    <li className="acc-todo-row">
+      <span className="acc-thumb">
+        <ItemImage src={image} title={title} category={category} />
+      </span>
+      <div>
+        <small className={`acc-kicker ${tone}`}>{kicker}</small>
+        <strong>{title}</strong>
+      </div>
+      <Link
+        className={`button ${primary ? "primary" : "secondary"} acc-small`}
+        to={to}
+      >
+        {action}
+      </Link>
+    </li>
+  );
+}
+
+/** A found item with a request waiting: name the person who asked. */
+function PendingTodo({ item }: { item: Item }) {
+  const claims = useResource<Claim[]>(`/items/${item.id}/claims`, {
+    page: 1,
+    limit: 10,
+  });
+  const name = claims.data?.data.find((claim) => claim.status === "PENDING")
+    ?.claimant?.fullName;
+  return (
+    <Todo
+      image={item.images[0]?.url}
+      title={item.title}
+      category={item.category?.name}
+      kicker={name ? `${name} muốn nhận lại` : "Có yêu cầu chờ bạn duyệt"}
+      tone="amber"
+      to={`/do-vat/${item.id}?tab=claims#received-claims`}
+      action="Duyệt yêu cầu"
+      primary
+    />
   );
 }

@@ -1,5 +1,6 @@
 import { query, transaction, databaseTimeout } from '../config/db.js';
 import { lockActiveAdmin } from './admin-actor.js';
+import { hiddenItemSql } from '../utils/item-visibility.js';
 
 const columns = 'report_id, reporter_id, target_type, item_id, reported_user_id, claim_id, reason, description, status, reviewed_by, reviewed_at, created_at';
 export function createReportRepository(pool, execute = (sql, values = []) => query(pool, sql, values)) {
@@ -24,10 +25,33 @@ export function createReportRepository(pool, execute = (sql, values = []) => que
       const where = [], values = [];
       if (reporterId != null) { where.push('reporter_id=?'); values.push(reporterId); }
       if (options.status) { where.push('status=?'); values.push(options.status); }
+      // Reporter view groups statuses: still being handled vs. already decided.
+      if (options.stage) where.push(options.stage === 'done' ? "status IN ('RESOLVED','DISMISSED')" : "status IN ('PENDING','REVIEWING')");
       const clause = where.length ? ` WHERE ${where.join(' AND ')}` : '';
       const [[count]] = await execute(`SELECT COUNT(*) AS total FROM reports${clause}`, values);
       const [rows] = await execute(`SELECT ${columns} FROM reports${clause} ORDER BY created_at DESC, report_id DESC LIMIT ? OFFSET ?`, [...values, options.limit, (options.page - 1) * options.limit]);
       return { rows, total: count.total };
+    },
+    /** Display names for the reporter's own list. Hidden Items resolve to nothing. */
+    async targets(rows) {
+      const ids = (type, column) => [...new Set(rows.filter((row) => row.target_type === type).map((row) => String(row[column])))];
+      const list = (values) => values.map(() => '?').join(',');
+      const result = new Map();
+      const items = ids('ITEM', 'item_id'), users = ids('USER', 'reported_user_id'), claims = ids('CLAIM', 'claim_id');
+      if (items.length) {
+        const [found] = await execute(`SELECT i.item_id, i.title, i.type, cat.name AS category_name, (SELECT im.image_url FROM item_images im WHERE im.item_id=i.item_id ORDER BY im.image_id LIMIT 1) AS image_url
+          FROM items i JOIN categories cat ON cat.category_id=i.category_id WHERE i.item_id IN (${list(items)}) AND ${hiddenItemSql('i.item_id')}=0`, items);
+        for (const row of found) result.set(`ITEM:${row.item_id}`, { title: row.title, type: row.type, category: row.category_name, imageUrl: row.image_url ?? null });
+      }
+      if (users.length) {
+        const [found] = await execute(`SELECT user_id, full_name FROM users WHERE user_id IN (${list(users)})`, users);
+        for (const row of found) result.set(`USER:${row.user_id}`, { fullName: row.full_name });
+      }
+      if (claims.length) {
+        const [found] = await execute(`SELECT c.claim_id, i.item_id, i.title FROM claims c JOIN items i ON i.item_id=c.item_id WHERE c.claim_id IN (${list(claims)}) AND ${hiddenItemSql('i.item_id')}=0`, claims);
+        for (const row of found) result.set(`CLAIM:${row.claim_id}`, { itemTitle: row.title, itemId: Number(row.item_id) });
+      }
+      return result;
     },
     async findById(id) { const [[row]] = await execute(`SELECT ${columns} FROM reports WHERE report_id=?`, [id]); return row; },
     async findForUpdate(id) { const [[row]] = await execute(`SELECT ${columns} FROM reports WHERE report_id=? FOR UPDATE`, [id]); return row; },

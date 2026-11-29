@@ -190,9 +190,7 @@
   .field,
   .form-row > *,
   .detail-grid > *,
-  .hub-name,
   .poster-box > div,
-  .ai-found-row > span,
   .handover-panel header > div {
     min-width: 0;
   }
@@ -218,8 +216,7 @@
   .chip-row {
     flex-wrap: wrap;
   }
-  .chip-row button,
-  .notification-mark {
+  .chip-row button {
     min-height: 44px;
     min-width: 44px;
   }
@@ -272,7 +269,6 @@
   .claim-card,
   .claim-answers,
   .handover-panel,
-  .notification-body,
   .filter-chip {
     overflow-wrap: anywhere;
   }
@@ -362,17 +358,6 @@
   }
   .how-card {
     padding: 22px;
-  }
-  .ai-banner {
-    padding: 28px 20px;
-    border-radius: 24px;
-    gap: 24px;
-  }
-  .ai-banner h2 {
-    font-size: 30px;
-  }
-  .ai-pair {
-    min-height: 220px;
   }
   .explore-page {
     padding-top: 8px;
@@ -503,53 +488,11 @@
   .search-first {
     padding-bottom: 0;
   }
-  .hub-row {
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    padding: 0 16px 16px;
-  }
-  .hub-avatar {
-    width: 80px;
-    height: 80px;
-    font-size: 30px;
-  }
-  .hub-name {
-    flex-basis: calc(100% - 92px);
-    padding-top: 48px;
-  }
-  .hub-name h1 {
-    font-size: 24px;
-  }
-  .hub-name p {
-    overflow-wrap: anywhere;
-  }
-  .hub-row > .button {
-    width: 100%;
-  }
-  .account-tabs {
-    padding-inline: 8px;
-    scroll-padding-inline: 8px;
-  }
-  .account-tabs a {
-    flex: none;
-    min-height: 44px;
-  }
   .stat-grid {
     gap: 12px;
   }
   .stat-card {
     padding: 16px;
-  }
-  .todo-card li {
-    flex-wrap: wrap;
-  }
-  .todo-card li > div {
-    min-width: 0;
-  }
-  .ai-found-row {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 10px;
   }
   .claim-card .actions,
   .handover-panel .actions,

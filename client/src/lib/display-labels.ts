@@ -1,5 +1,7 @@
 export const statusGroups = {
   itemType: { LOST: "Đồ bị mất", FOUND: "Đồ nhặt được" },
+  /** Account pages, where the context already says these are items. */
+  itemTypeShort: { LOST: "Bị mất", FOUND: "Nhặt được" },
   item: {
     OPEN: "Đang mở",
     CLAIM_PENDING: "Chờ xác minh",

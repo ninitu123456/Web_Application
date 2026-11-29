@@ -608,14 +608,11 @@ export async function browserCheck({
     assert.ok(!(await publicResponse.text()).includes(proof));
     await pageA.goto(`${url}/do-vat/${itemId}?tab=claims`);
     await expect(pageA.getByText(proof, { exact: true })).toBeVisible();
-    const pendingGuidance = "Đang chờ chủ bài kiểm tra bằng chứng.";
-    await expect(
-      pageA.getByText(pendingGuidance, { exact: false }),
-    ).toHaveCount(0);
+    // The claimant's card names who is reviewing: "Đang chờ <người nhặt> kiểm tra bằng chứng".
+    const pendingGuidance = /Đang chờ .+ kiểm tra bằng chứng/;
+    await expect(pageA.getByText(pendingGuidance)).toHaveCount(0);
     await pageB.goto(`${url}/yeu-cau-cua-toi`);
-    await expect(
-      pageB.getByText(pendingGuidance, { exact: false }),
-    ).toBeVisible();
+    await expect(pageB.getByText(pendingGuidance)).toBeVisible();
     await pageA
       .getByRole("button", { name: "Chấp thuận →", exact: true })
       .click();

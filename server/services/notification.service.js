@@ -10,16 +10,22 @@ const messages = {
   CLAIM_APPROVED: 'Yêu cầu nhận đồ đã được chấp thuận', CLAIM_REJECTED: 'Yêu cầu nhận đồ đã bị từ chối',
   CLAIM_COMPLETED: 'Quá trình nhận lại đồ vật đã hoàn tất'
 };
+const emptyContext = { itemTitle: null, actorName: null, reason: null, matchTitle: null, matchLocation: null };
 export function createNotificationService(repository) {
   return {
     // For events the repository MUST be bound to the caller's transaction executor.
     async emit(type, entityId, recipients, eventId = entityId) {
       if (!Object.hasOwn(messages, type)) throw new Error('Unknown notification event');
       for (const userId of [...new Set(recipients.map(String))].sort((a, b) => BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0)) {
-        await repository.insert(userId, type, `${messages[type]} (#${entityId}).`, `${type}:${eventId}`);
+        await repository.insert(userId, type, `${messages[type]}.`, `${type}:${eventId}`);
       }
     },
-    async list(identity, options) { const { rows, total } = await repository.list(identity.id, options); return paged(rows, total, options, notificationDto); },
+    async list(identity, options) {
+      const { rows, total } = await repository.list(identity.id, options);
+      // Names let the client write the sentence itself instead of showing database IDs.
+      const contexts = rows.length && repository.contexts ? await repository.contexts(identity.id, rows) : new Map();
+      return paged(rows, total, options, (row) => ({ ...notificationDto(row), ...emptyContext, ...contexts.get(String(row.notification_id)) }));
+    },
     async target(identity,id) {
       const target=await repository.resolveTarget(identity.id,id);
       if(!target)throw new HttpError(404,'Nội dung thông báo không còn khả dụng hoặc bạn không có quyền xem');

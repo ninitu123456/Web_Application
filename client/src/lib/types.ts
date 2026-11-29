@@ -129,6 +129,8 @@ export interface Claim {
   reviewedAt: string | null;
   completedAt: string | null;
   claimant?: { id: number; fullName: string };
+  /** Claimant list only: who posted the found item. */
+  owner?: { id: number; fullName: string };
   answers?: ClaimAnswer[];
   item?: {
     id: number;
@@ -139,6 +141,7 @@ export interface Claim {
     category: string | null;
     location: string | null;
     visibility?: "PUBLIC" | "HIDDEN";
+    imageUrl?: string | null;
   };
 }
 export interface Match {

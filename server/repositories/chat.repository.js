@@ -28,10 +28,11 @@ export function createChatRepository(pool) {
       const [rows] = await query(pool, `SELECT c.conversation_id, u.user_id AS peer_id, u.full_name,
         (SELECT content FROM messages WHERE conversation_id=c.conversation_id ORDER BY message_id DESC LIMIT 1) AS last_message,
         (SELECT created_at FROM messages WHERE conversation_id=c.conversation_id ORDER BY message_id DESC LIMIT 1) AS last_message_at,
+        (SELECT sender_id FROM messages WHERE conversation_id=c.conversation_id ORDER BY message_id DESC LIMIT 1) AS last_sender_id,
         (SELECT COUNT(*) FROM messages WHERE conversation_id=c.conversation_id AND sender_id<>? AND message_id>IF(c.user_low=?,c.last_read_low,c.last_read_high)) AS unread_count
         FROM conversations c JOIN users u ON u.user_id=IF(c.user_low=?,c.user_high,c.user_low)
         WHERE (c.user_low=? OR c.user_high=?) AND c.conversation_id<? ORDER BY c.conversation_id DESC LIMIT ?`, [userId, userId, userId, userId, userId, before, limit]);
-      return rows.map(row => ({ id: String(row.conversation_id), peer: { id: String(row.peer_id), fullName: row.full_name }, lastMessage: row.last_message, lastMessageAt: row.last_message_at, unreadCount: Number(row.unread_count) }));
+      return rows.map(row => ({ id: String(row.conversation_id), peer: { id: String(row.peer_id), fullName: row.full_name }, lastMessage: row.last_message, lastMessageAt: row.last_message_at, lastSenderId: row.last_sender_id == null ? null : String(row.last_sender_id), unreadCount: Number(row.unread_count) }));
     },
     async history(id, userId, before, limit, after) {
       await this.member(id, userId);

@@ -5,6 +5,12 @@ export interface Notification {
   message: string;
   isRead: boolean;
   createdAt: string;
+  /** Names for writing the sentence; null when the record is gone or private. */
+  itemTitle?: string | null;
+  actorName?: string | null;
+  reason?: string | null;
+  matchTitle?: string | null;
+  matchLocation?: string | null;
 }
 export type ReportTarget = "ITEM" | "USER" | "CLAIM";
 export type ReportStatus = "PENDING" | "REVIEWING" | "RESOLVED" | "DISMISSED";
@@ -19,7 +25,18 @@ export interface Report {
   reviewedBy: number | null;
   reviewedAt: string | null;
   createdAt: string;
+  /** Reporter's own list only; null when the target is hidden or gone. */
+  target?: ReportTargetSummary | null;
 }
+export type ReportTargetSummary = {
+  title?: string;
+  type?: "LOST" | "FOUND";
+  category?: string | null;
+  imageUrl?: string | null;
+  fullName?: string;
+  itemTitle?: string;
+  itemId?: number;
+};
 export interface AdminUser extends User {
   accountStatus: "ACTIVE" | "SUSPENDED";
   createdAt: string;

@@ -17,6 +17,7 @@ import { MyClaimsPage } from "./pages/Claims";
 import { NotificationsProvider } from "./lib/notifications";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { AccountSettingsPage } from "./pages/AccountSettingsPage";
 import { MyReportsPage } from "./pages/MyReportsPage";
 import { SavedItemsPage } from "./pages/SavedItemsPage";
 import {
@@ -47,6 +48,7 @@ import "./redesign.css";
 import "./v3.css";
 import "./mobile.css";
 import "./handover.css";
+import "./account.css";
 // The home page bundles GSAP; load it on demand so other pages stay light.
 const HomePage = lazy(() =>
   import("./pages/HomePage").then((module) => ({ default: module.HomePage })),
@@ -121,7 +123,19 @@ createRoot(document.getElementById("root")!).render(
                     path="ho-so"
                     element={
                       <Protected>
-                        <ProfilePage />
+                        <AccountShell>
+                          <ProfilePage />
+                        </AccountShell>
+                      </Protected>
+                    }
+                  />
+                  <Route
+                    path="ho-so/cai-dat"
+                    element={
+                      <Protected>
+                        <AccountShell>
+                          <AccountSettingsPage />
+                        </AccountShell>
                       </Protected>
                     }
                   />

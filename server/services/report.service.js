@@ -19,7 +19,11 @@ export function createReportService(repository) {
         throw error;
       }
     },
-    async mine(identity, options) { const { rows, total } = await repository.list(identity.id, options); return paged(rows, total, options, reportDto); },
+    async mine(identity, options) {
+      const { rows, total } = await repository.list(identity.id, options);
+      const targets = rows.length && repository.targets ? await repository.targets(rows) : new Map();
+      return paged(rows, total, options, (row) => ({ ...reportDto(row), target: targets.get(`${row.target_type}:${row.item_id ?? row.reported_user_id ?? row.claim_id}`) ?? null }));
+    },
     async list(identity, options) { adminOnly(identity); const { rows, total } = await repository.list(null, options); return paged(rows, total, options, reportDto); },
     async get(identity, id) { adminOnly(identity); const row = await repository.findById(id); if (!row) throw new HttpError(404, 'Không tìm thấy báo cáo'); return reportDto(row); },
     async update(identity, id, { status }) {

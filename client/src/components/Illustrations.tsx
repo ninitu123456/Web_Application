@@ -29,16 +29,37 @@ const SURFACES: Record<string, [string, string]> = {
   mint: ["#DDF5EC", "#B5E3D2"],
   peach: ["#FDE7DA", "#F4C9AF"],
 };
+// Patterns run on lowercase text without Vietnamese accents ("Chìa khoá" → "chia khoa").
 const BY_CATEGORY: [RegExp, ArtKind, string][] = [
-  [/điện|tai nghe|phone|laptop/i, "headphones", "sky"],
-  [/ví|túi|balo/i, "wallet", "wood"],
-  [/giấy|thẻ|card/i, "card", "peach"],
-  [/khóa|key/i, "keys", "stone"],
-  [/sách|vở|sổ/i, "note", "linen"],
+  [/airpod|hop sac/, "airpods", "wood"],
+  [/chuot|mouse/, "mouse", "sky"],
+  [
+    /dien tu|tai nghe|headphone|dien thoai|phone|laptop|may tinh/,
+    "headphones",
+    "sky",
+  ],
+  [/vi|tui|balo|ba lo|wallet/, "wallet", "wood"],
+  [/giay to|the|card|cccd|bang lai/, "card", "peach"],
+  [/chia khoa|khoa|key/, "keys", "stone"],
+  [/sach|vo|so|tai lieu|giao trinh/, "note", "linen"],
+  [/binh|chai|coc|do dung ca nhan/, "bottle", "stone"],
 ];
-export function artFor(category?: string | null): [ArtKind, string] {
-  const hit = BY_CATEGORY.find(([pattern]) => pattern.test(category || ""));
-  return hit ? [hit[1], hit[2]] : ["umbrella", "mint"];
+const plain = (text?: string | null) =>
+  (text || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase();
+/** Illustration for an item without a photo: by category, then by title. */
+export function artFor(
+  category?: string | null,
+  title?: string | null,
+): [ArtKind, string] {
+  for (const text of [plain(category), plain(title)]) {
+    const hit = text && BY_CATEGORY.find(([pattern]) => pattern.test(text));
+    if (hit) return [hit[1], hit[2]];
+  }
+  return ["umbrella", "mint"];
 }
 export function ItemArt({
   kind,

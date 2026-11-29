@@ -1,10 +1,13 @@
 import { Icon } from "../components/Icon";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useChat, type Conversation, type Message } from "../lib/chat";
-import { Button } from "../components/ui";
+import { Button, ItemImage, StatusBadge } from "../components/ui";
+import { AccountHeader, initial } from "../components/AccountShell";
+import { previewText, shortTime } from "../components/OverviewWidgets";
+import { dayLabel } from "../lib/time";
 import { ChatSide } from "../components/ChatSide";
 import {
   HandoverPanel,
@@ -14,13 +17,16 @@ import { useResource } from "../lib/hooks";
 import {
   handoverMessage,
   type ConversationContext,
+  type ConversationThread,
 } from "../lib/conversation-context";
 import type { Handover } from "../lib/types";
 export function MessagesPage() {
   const { user } = useAuth(),
     { revision, connected } = useChat();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const selected = params.get("hoi-thoai") || "";
+  const [search, setSearch] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState(""),
@@ -303,29 +309,56 @@ export function MessagesPage() {
       window.visualViewport?.removeEventListener("scroll", measure);
     };
   }, [selected, contextOpen]);
+  // Desktop opens the most recent conversation instead of an empty pane.
+  useEffect(() => {
+    if (selected || loading || !conversations.length) return;
+    if (!window.matchMedia("(min-width: 901px)").matches) return;
+    const newest = conversations.reduce((best, chat) =>
+      (chat.lastMessageAt ?? "") > (best.lastMessageAt ?? "") ? chat : best,
+    );
+    navigate(`/tin-nhan?hoi-thoai=${newest.id}`, { replace: true });
+  }, [selected, loading, conversations, navigate]);
   const peer = conversations.find((chat) => chat.id === selected)?.peer;
+  const keyword = search.trim().toLocaleLowerCase("vi");
+  const visible = keyword
+    ? conversations.filter((chat) =>
+        chat.peer.fullName.toLocaleLowerCase("vi").includes(keyword),
+      )
+    : conversations;
   return (
     <section ref={frame} className="page-section messages-page">
-      <div className="page-heading">
-        <h1>Tin nhắn</h1>
-        <p className="muted" role="status">
-          {connected
-            ? "Trao đổi và hẹn giờ trao đồ ngay tại đây."
-            : "Đang kết nối lại… Tin nhắn sẽ tự đồng bộ."}
-        </p>
-      </div>
+      <AccountHeader
+        title="Tin nhắn"
+        lead={
+          <span role="status">
+            {connected
+              ? "Trao đổi và hẹn giờ trao đồ với người nhặt hoặc người mất."
+              : "Đang kết nối lại… Tin nhắn sẽ tự đồng bộ."}
+          </span>
+        }
+      />
       {error && (
         <p className="inline-error" role="alert">
           {error}
         </p>
       )}
       <div
-        className={`chat-layout ${selected ? "chat-selected has-side" : ""}${contextOpen ? " context-open" : ""}`}
+        className={`chat-layout acc-chat ${selected ? "chat-selected has-side" : ""}${contextOpen ? " context-open" : ""}`}
       >
         <aside
           className="panel chat-list"
           aria-label="Danh sách cuộc trò chuyện"
         >
+          <label className="acc-chat-search">
+            <Icon name="search" width="17" height="17" />
+            <span className="sr-only">Tìm cuộc trò chuyện</span>
+            <input
+              type="search"
+              value={search}
+              placeholder="Tìm cuộc trò chuyện"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
           {loading ? (
             <p role="status">Đang tải hội thoại…</p>
           ) : !conversations.length ? (
@@ -333,18 +366,18 @@ export function MessagesPage() {
               Chưa có cuộc trò chuyện. Mở bài đăng và chọn “Nhắn tin” để bắt
               đầu.
             </p>
+          ) : !visible.length ? (
+            <p className="muted">Không có cuộc trò chuyện nào khớp.</p>
           ) : (
-            conversations.map((chat) => (
+            visible.map((chat) => (
               <Link
                 key={chat.id}
                 className={`chat-preview ${chat.id === selected ? "active" : ""}`}
                 to={`/tin-nhan?hoi-thoai=${chat.id}`}
+                aria-current={chat.id === selected ? "true" : undefined}
               >
                 <span className="avatar" aria-hidden="true">
-                  {chat.peer.fullName
-                    .trim()
-                    .slice(0, 1)
-                    .toLocaleUpperCase("vi")}
+                  {initial(chat.peer.fullName)}
                 </span>
                 <span className="preview-body">
                   <span className="preview-top">
@@ -352,12 +385,13 @@ export function MessagesPage() {
                     <small>{shortTime(chat.lastMessageAt)}</small>
                   </span>
                   <span className="preview-text">
-                    {chat.lastMessage || "Bắt đầu cuộc trò chuyện"}
+                    {previewText(chat, user?.id)}
                   </span>
+                  <ChatAbout conversationId={chat.id} revision={revision} />
                 </span>
                 {chat.unreadCount > 0 && (
                   <b
-                    className="tab-count"
+                    className="acc-badge unread"
                     aria-label={`${chat.unreadCount} chưa đọc`}
                   >
                     {chat.unreadCount}
@@ -375,7 +409,9 @@ export function MessagesPage() {
         <div className="panel chat-main">
           {!selected ? (
             <div className="state">
-              Chọn một cuộc trò chuyện để xem tin nhắn.
+              {conversations.length
+                ? "Chọn một cuộc trò chuyện để xem tin nhắn."
+                : "Tin nhắn với người nhặt hoặc người mất đồ sẽ hiện ở đây."}
             </div>
           ) : (
             <>
@@ -384,15 +420,13 @@ export function MessagesPage() {
                   ← Hội thoại
                 </Link>
                 <span className="avatar" aria-hidden="true">
-                  {(peer?.fullName || "?")
-                    .trim()
-                    .slice(0, 1)
-                    .toLocaleUpperCase("vi")}
+                  {initial(peer?.fullName)}
                 </span>
                 <div>
                   <h2>{peer?.fullName || "Cuộc trò chuyện"}</h2>
                   <small className={connected ? "online" : "offline"}>
-                    {connected ? "● Đã kết nối" : "● Đang kết nối lại…"}
+                    {thread ? peerRole(thread) : "Cuộc trò chuyện"}
+                    {!connected && " · Đang kết nối lại…"}
                   </small>
                 </div>
                 <button
@@ -407,9 +441,14 @@ export function MessagesPage() {
                   aria-controls="chat-context"
                   onClick={() => setContextOpen((value) => !value)}
                 >
-                  <Icon name={contextOpen ? "close" : "box"} />
+                  {contextOpen ? (
+                    <Icon name="close" />
+                  ) : (
+                    <span aria-hidden="true">⋯</span>
+                  )}
                 </button>
               </header>
+              {thread && <ContextBar thread={thread} />}
               <div
                 className="chat-history"
                 role="log"
@@ -428,17 +467,29 @@ export function MessagesPage() {
                 {!messages.length && (
                   <p className="muted">Chưa có tin nhắn. Hãy gửi lời chào!</p>
                 )}
-                {messages.map((message) => (
-                  <article
-                    key={message.id}
-                    className={`chat-bubble ${message.senderId === String(user?.id) ? "mine" : ""}`}
-                  >
-                    <p>{message.content}</p>
-                    <time dateTime={message.createdAt}>
-                      {shortTime(message.createdAt)}
-                    </time>
-                  </article>
-                ))}
+                {messages.map((message, index) => {
+                  const day = dayLabel(message.createdAt);
+                  const newDay =
+                    index === 0 ||
+                    dayLabel(messages[index - 1].createdAt) !== day;
+                  return (
+                    <div className="acc-message" key={message.id}>
+                      {newDay && (
+                        <p className="acc-day">
+                          <span>{day}</span>
+                        </p>
+                      )}
+                      <article
+                        className={`chat-bubble ${message.senderId === String(user?.id) ? "mine" : ""}`}
+                      >
+                        <p>{message.content}</p>
+                        <time dateTime={message.createdAt}>
+                          {clock(message.createdAt)}
+                        </time>
+                      </article>
+                    </div>
+                  );
+                })}
                 {handoverThread?.claim && (
                   <HandoverPanel
                     key={handoverThread.claim.id}
@@ -526,11 +577,76 @@ export function MessagesPage() {
   );
 }
 
-function shortTime(value: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  const today = new Date();
-  return date.toDateString() === today.toDateString()
-    ? date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+const clock = (value: string) =>
+  new Date(value).toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** The other person's part in this trade. */
+function peerRole(thread: ConversationThread) {
+  const ownerOfFound = thread.item.type === "FOUND";
+  const iAmOwner = thread.role === "OWNER";
+  return ownerOfFound === iAmOwner ? "Người mất đồ" : "Người nhặt đồ";
+}
+
+/** Thumbnail and title of the item a conversation is about. */
+function ChatAbout({
+  conversationId,
+  revision,
+}: {
+  conversationId: string;
+  revision: number;
+}) {
+  const result = useResource<ConversationContext>(
+    `/conversations/${conversationId}/context`,
+    {},
+    revision,
+  );
+  const item = result.data?.data.threads[0]?.item;
+  if (!item) return null;
+  return (
+    <span className="acc-chat-about">
+      <span className="acc-thumb micro">
+        <ItemImage
+          src={item.imageUrl ?? undefined}
+          title={item.title}
+          category={item.category}
+        />
+      </span>
+      <span>{item.title}</span>
+    </span>
+  );
+}
+
+function ContextBar({ thread }: { thread: ConversationThread }) {
+  const { item, claim } = thread;
+  const to = claim
+    ? thread.role === "CLAIMANT"
+      ? `/yeu-cau-cua-toi#claim-${claim.id}`
+      : `/yeu-cau-cua-toi?tab=gui-den-toi#claim-${claim.id}`
+    : `/do-vat/${item.id}`;
+  return (
+    <div className="acc-chat-context">
+      <span className="acc-thumb">
+        <ItemImage
+          src={item.imageUrl ?? undefined}
+          title={item.title}
+          category={item.category}
+        />
+      </span>
+      <div>
+        <small>Đang trao đổi về</small>
+        <strong>{item.title}</strong>
+      </div>
+      {claim ? (
+        <StatusBadge status={claim.status} group="claim" />
+      ) : (
+        <StatusBadge status={item.status} group="item" />
+      )}
+      <Link className="button secondary acc-small" to={to}>
+        {claim ? "Xem yêu cầu" : "Xem tin"}
+      </Link>
+    </div>
+  );
 }

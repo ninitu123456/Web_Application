@@ -634,7 +634,7 @@ function ItemForm({
         <option value="">Chọn {label.toLowerCase()}</option>
         {inactive && (
           <option value={oldId}>
-            {currentLookup?.name || `#${oldId}`} (đã ngừng hoạt động — giá trị
+            {currentLookup?.name || `${label} cũ`} (đã ngừng hoạt động — giá trị
             hiện tại)
           </option>
         )}
@@ -659,8 +659,8 @@ function ItemForm({
       <h1>{original ? "Sửa tin đăng" : "Đăng tin mới"}</h1>
       {savedMessage && (
         <div className="notice" role="status">
-          Nội dung bài #{saved?.id} đã được lưu. Nếu tải ảnh gặp lỗi, kiểm tra
-          ảnh đã lưu bên dưới trước khi thử lại.{" "}
+          Nội dung bài đăng đã được lưu. Nếu tải ảnh gặp lỗi, kiểm tra ảnh đã
+          lưu bên dưới trước khi thử lại.{" "}
           <Link to={`/do-vat/${saved?.id}`}>Xem bài đăng ↗</Link>
         </div>
       )}
