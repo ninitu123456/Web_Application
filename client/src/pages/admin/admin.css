@@ -10,14 +10,6 @@
   font-size: 23px;
   color: var(--forest);
 }
-.claim-inspector .admin-verification-guide {
-  background: #e8edf6;
-  border: 1px solid #d4dae7;
-  border-radius: 12px;
-  padding: 14px;
-  font-size: 14px;
-  color: #2a3a5a;
-}
 .claim-inspector .admin-claim-comparison {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -141,7 +133,7 @@
 }
 
 /* ================================================================
- * Admin redesign: dark sidebar, light workspace, shared page parts.
+ * Admin layout: dark sidebar, light workspace, shared page parts.
  * ================================================================ */
 .adm-shell {
   --adm-bg: #f3f6fc;
@@ -648,7 +640,7 @@
   font-size: 14px;
   border-bottom: 1px solid var(--line);
 }
-/* Beat the older global .table-scroll rules (top alignment, underlined links, narrow cells). */
+/* Override the global .table-scroll rules (top alignment, underlined links, narrow cells). */
 .adm-table .table-scroll th {
   padding: 12px 16px;
   background: #f8faff;

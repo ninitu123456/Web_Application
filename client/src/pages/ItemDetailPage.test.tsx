@@ -95,7 +95,7 @@ afterEach(() => {
   mocks.resource.mockReset();
 });
 
-describe("redesigned item detail with AI integration", () => {
+describe("item detail with AI integration", () => {
   it("offers reverse LOST suggestions to the FOUND owner without changing Claim controls", () => {
     current = { ...item, type: "FOUND" };
     panel = {
@@ -140,7 +140,7 @@ describe("redesigned item detail with AI integration", () => {
       0,
     );
   });
-  it("keeps the feature flag and owner/privacy gate after the redesign", () => {
+  it("keeps the feature flag and owner/privacy gate", () => {
     vi.stubEnv("VITE_AI_VISUAL_SUGGESTIONS_ENABLED", "false");
     expect(render()).not.toContain("visual-suggestions-title");
     vi.stubEnv("VITE_AI_VISUAL_SUGGESTIONS_ENABLED", "true");
@@ -162,7 +162,7 @@ describe("redesigned item detail with AI integration", () => {
     expect(mocks.resource).not.toHaveBeenCalledWith("/items/5/suggestions");
   });
   it.each(["loading", "empty", "error"] as const)(
-    "keeps the AI %s state inside the redesigned LOST page",
+    "keeps the AI %s state inside the LOST page",
     (state) => {
       panel =
         state === "loading"
@@ -229,7 +229,7 @@ it.each(["LOST", "FOUND"] as const)(
   },
 );
 
-describe("post detail redesign", () => {
+describe("post detail page", () => {
   const withStats = (stats: Record<string, number>) =>
     mocks.resource.mockImplementation((path: string | null) =>
       path === null

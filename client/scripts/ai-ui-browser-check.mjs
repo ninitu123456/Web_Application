@@ -93,7 +93,7 @@ export async function aiUiBrowserCheck({
           title: index
             ? "AI UI synthetic FOUND backpack"
             : "AI UI synthetic LOST backpack",
-          description: "Fixture for redesigned UI integration only",
+          description: "Fixture for UI integration only",
           type: index ? "FOUND" : "LOST",
           categoryId,
           locationId,
@@ -330,7 +330,7 @@ export async function aiUiBrowserCheck({
     });
     assert.deepEqual(errors, [], "No uncaught browser errors in integrated UI");
     console.log(
-      "AI/UI browser PASS: real authenticated owner API, redesigned LOST/FOUND, 360–1440px, loading/empty/error/retry, private fixture vectors, safe demo notification and dedup. CLIP/Cloudinary are not rerun in this UI test.",
+      "AI/UI browser PASS: real authenticated owner API, LOST/FOUND pages, 360–1440px, loading/empty/error/retry, private fixture vectors, safe demo notification and dedup. CLIP/Cloudinary are not rerun in this UI test.",
     );
   } catch (error) {
     await page

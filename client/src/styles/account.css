@@ -1,6 +1,6 @@
 /*
  * Account area ("Hồ sơ của tôi"): sidebar shell and the seven pages inside it.
- * Loaded after v3.css and before mobile.css; uses the v3 tokens only.
+ * Loaded after theme.css and before responsive.css; uses the theme tokens only.
  */
 
 /* ---------- Shell ---------- */
@@ -959,8 +959,7 @@
 
 /* ---------- Messages ---------- */
 @media (min-width: 901px) {
-  .messages-page .chat-layout.acc-chat,
-  .messages-page .chat-layout.acc-chat.has-side {
+  .messages-page .chat-layout.acc-chat {
     position: relative;
     grid-template-columns: 320px minmax(0, 1fr);
     gap: 0;
@@ -985,31 +984,6 @@
   }
   .acc-chat .chat-main {
     min-height: 0;
-  }
-  .acc-chat .chat-context {
-    display: none;
-  }
-  .acc-chat.context-open .chat-context {
-    position: absolute;
-    z-index: 5;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    display: block;
-    width: 320px;
-    overflow-y: auto;
-    background: #fff;
-    border-left: 1px solid var(--line);
-    box-shadow: -20px 0 40px -30px rgb(15 27 61 / 35%);
-  }
-  .acc-chat .chat-context .chat-side {
-    position: static;
-    border: 0;
-    box-shadow: none;
-  }
-  .acc-chat .chat-context-toggle {
-    display: inline-grid;
-    margin-left: auto;
   }
 }
 .acc-chat-search {
@@ -1076,14 +1050,6 @@
 .acc-chat .chat-heading .offline {
   color: var(--muted);
   font-weight: 500;
-}
-.acc-chat .chat-context-toggle {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: #fff;
-  font-size: 18px;
 }
 .acc-chat-context {
   display: flex;

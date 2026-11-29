@@ -1,11 +1,5 @@
-/* Responsive v3 layer. Keep the 1440px desktop design as the reference.
+/* Responsive layer, loaded last. The 1440px desktop layout is the reference.
    Scroll is local to tabs, thumbnails, tables and the message history. */
-.chat-context {
-  min-width: 0;
-}
-.chat-context-toggle {
-  display: none;
-}
 .acc-mobile-toggle {
   display: none;
 }
@@ -53,24 +47,8 @@
     background: var(--primary-soft) !important;
     box-shadow: none;
   }
-  .messages-page .chat-layout,
-  .messages-page .chat-layout.has-side {
+  .messages-page .chat-layout {
     grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
-  }
-  .chat-context-toggle {
-    display: inline-grid;
-    margin-left: auto;
-    flex: none;
-  }
-  .chat-context {
-    display: none;
-  }
-  .context-open .chat-context {
-    display: block;
-    grid-column: 2;
-  }
-  .chat-context .chat-side {
-    position: static;
   }
   .chat-heading > div {
     min-width: 0;
@@ -100,7 +78,7 @@
   .main > .page-section {
     padding: 0;
   }
-  .v3-wrap {
+  .page-wrap {
     padding-inline: 16px;
   }
   .header-inner {
@@ -171,23 +149,19 @@
     flex-wrap: wrap;
     gap: 24px;
   }
-  .page-title,
   .page-section h1,
   .explore-head h1 {
     font-size: clamp(28px, 7vw, 36px);
   }
   .section-row,
-  .section-heading,
-  .wizard-heading {
+  .section-heading {
     flex-wrap: wrap;
     align-items: flex-start;
   }
   .section-row > *,
   .section-heading > *,
   .field,
-  .form-row > *,
   .detail-grid > *,
-  .poster-box > div,
   .handover-panel header > div {
     min-width: 0;
   }
@@ -197,7 +171,6 @@
   .seg a,
   .chip,
   .link-more,
-  .text-button,
   .button.small,
   .reset-filters {
     min-height: 44px;
@@ -207,14 +180,6 @@
     white-space: normal;
     text-align: center;
     overflow-wrap: anywhere;
-  }
-  .segmented,
-  .chip-row {
-    flex-wrap: wrap;
-  }
-  .chip-row button {
-    min-height: 44px;
-    min-width: 44px;
   }
   input,
   select,
@@ -249,18 +214,15 @@
   }
   .item-grid,
   .item-grid.four,
-  .item-grid.three,
-  .item-grid.matches-grid {
+  .item-grid.three {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
     gap: 16px;
   }
-  .item-card,
-  .match-card {
+  .item-card {
     min-width: 0;
   }
   .item-card h3,
   .card-location,
-  .match-reasons,
   .description,
   .claim-card,
   .claim-answers,
@@ -375,41 +337,27 @@
   .filter-panel {
     padding: 16px;
   }
-  .detail-v3 .detail-grid {
+  .detail-page .detail-grid {
     gap: 20px;
   }
-  .detail-v3 .detail-panel,
-  .detail-tabs {
+  .detail-page .detail-panel {
     padding: 20px 16px;
     border-radius: 20px;
   }
-  .detail-v3 h1 {
+  .detail-page h1 {
     font-size: 30px;
     line-height: 1.2;
   }
   .crumbs {
     flex-wrap: wrap;
   }
-  .fact-rows > div {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .fact-rows dt {
-    width: auto;
-    font-size: 14px;
-  }
-  .fact-rows dd {
-    padding-left: 50px;
-    overflow-wrap: anywhere;
-  }
-  .detail-v3 .thumbnails {
+  .detail-page .thumbnails {
     display: flex;
     gap: 8px;
     padding: 4px;
     scroll-snap-type: x proximity;
   }
-  .detail-v3 .thumbnails button {
+  .detail-page .thumbnails button {
     width: 76px;
     height: 60px;
     flex: 0 0 76px;
@@ -418,36 +366,13 @@
   .gallery-main {
     touch-action: pan-y pinch-zoom;
   }
-  .poster-box {
-    grid-template-columns: 40px minmax(0, 1fr);
-  }
-  .poster-box > .report-button {
-    grid-column: 2;
-    justify-self: start;
-  }
   .cta-box {
     padding: 16px;
   }
-  .util-row {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .util-row > * {
-    flex: 1 1 120px;
-    min-width: 0;
-  }
-  .form-layout,
-  .form-row,
   .sf-bar {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-  }
-  .form-layout > .item-form,
-  .form-preview {
-    flex: none;
-    width: 100%;
-    max-width: none;
   }
   .item-form {
     padding: 20px 16px;
@@ -534,8 +459,7 @@
   .about-hero,
   .contact-page,
   .not-found,
-  .value-grid,
-  .team-grid {
+  .value-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .contact-form .two,
@@ -555,8 +479,7 @@
   .not-found .actions {
     flex-wrap: wrap;
   }
-  .messages-page .chat-layout,
-  .messages-page .chat-layout.has-side {
+  .messages-page .chat-layout {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 8px;
     gap: 0;
@@ -620,33 +543,18 @@
   .chat-compose textarea {
     width: 100%;
   }
-  .messages-page .chat-layout.context-open {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 45%);
-    gap: 8px;
-  }
-  .context-open .chat-context {
-    grid-column: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
   .messages-page .chat-layout:not(.context-open) {
     grid-template-rows: minmax(0, 1fr);
   }
-  .table-scroll,
-  .report-table {
+  .table-scroll {
     min-width: 0;
     max-width: 100%;
   }
 }
 
 @media (max-width: 380px) {
-  .hero-entries,
-  .type-choices {
+  .hero-entries {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .type-choices label {
-    min-height: 112px;
   }
   .hero-stats > div {
     flex-wrap: wrap;
@@ -747,12 +655,10 @@
     max-width: 100%;
   }
   .acc-segment button,
-  .acc-select select,
-  .acc-search input {
+  .acc-select select {
     min-height: 44px;
   }
   .acc-select select,
-  .acc-search input,
   .acc-chat-search input {
     font-size: 16px;
   }
