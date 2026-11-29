@@ -117,6 +117,12 @@ export interface HandoverDispute {
   owner: { id: number; fullName: string };
   claimant: { id: number; fullName: string };
   appointment: { at: string; place: string; status: string } | null;
+  ownerEmail?: string;
+  claimantEmail?: string;
+  ownerConfirmedAt?: string | null;
+  claimantConfirmedAt?: string | null;
+  itemImageUrl?: string | null;
+  itemCategory?: string | null;
 }
 export type ClaimStatus = "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED";
 export interface Claim {

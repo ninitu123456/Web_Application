@@ -1,90 +1,141 @@
 import { useAuth } from "../../lib/auth";
 import { Icon } from "../../components/Icon";
-import { statusLabel } from "../../lib/display-labels";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useResource } from "../../lib/hooks";
 import { invalidate } from "../../lib/api";
 import { findClaimEvidence } from "../../lib/claim-inspection";
-import type { AdminClaim } from "../../lib/extended-types";
+import type {
+  AdminClaim,
+  AdminUser,
+  Dashboard,
+} from "../../lib/extended-types";
 import type { Claim, Item } from "../../lib/types";
 import {
   Button,
   dateLabel,
   EmptyState,
   ErrorState,
-  Input,
   ItemImage,
   Loading,
   Modal,
-  Pagination,
-  Select,
   StatusBadge,
 } from "../../components/ui";
 import { ReportButton } from "../../components/ReportButton";
+import { MoreMenu, Segment } from "../../components/AccountShell";
 import {
-  AdminTitle,
+  FilterBar,
+  FilterChip,
+  FilterSelect,
+  PageHeader,
+  Person,
   ReasonDialog,
+  SearchBox,
   Table,
+  TableFooter,
+  Thumb,
   useAdminQuery,
   useMutation,
 } from "./shared";
 import { RecusalNotice, useRecusal } from "./ItemsPage";
+
+const SORTS = [
+  ["newest", "Mới nhất"],
+  ["oldest", "Cũ nhất"],
+] as const;
+const decidable = (claim: AdminClaim) =>
+  claim.status === "PENDING" &&
+  claim.item.type === "FOUND" &&
+  claim.item.status === "CLAIM_PENDING";
+
 export function AdminClaimsPage() {
-  const filters = useAdminQuery(["status", "itemId", "claimantId", "sort"]);
+  const filters = useAdminQuery([
+    "status",
+    "itemId",
+    "claimantId",
+    "keyword",
+    "sort",
+  ]);
   const result = useResource<AdminClaim[]>("/admin/claims", filters.query);
+  const counts = useResource<Dashboard>("/admin/dashboard").data?.data.claims;
+  const itemId = filters.params.get("itemId");
+  const claimantId = filters.params.get("claimantId");
+  const item = useResource<Item>(itemId ? `/admin/items/${itemId}` : null);
+  const claimant = useResource<AdminUser>(
+    claimantId ? `/admin/users/${claimantId}` : null,
+  );
   const [evidence, setEvidence] = useState<AdminClaim | null>(null);
   const [decision, setDecision] = useState<{
     claim: AdminClaim;
     decision: "APPROVE" | "REJECT";
   } | null>(null);
+  const status = filters.params.get("status") || "";
   return (
     <>
-      <AdminTitle title="Yêu cầu & tranh chấp" />
-      {filters.params.get("claim") && (
-        <p className="notice">
-          Báo cáo liên quan đến yêu cầu #{filters.params.get("claim")}. Dùng bộ
-          lọc và phân trang để tìm đúng mã yêu cầu trong danh sách.
-        </p>
-      )}
-      <div className="admin-filters">
-        <Select
-          label="Trạng thái yêu cầu"
-          value={filters.params.get("status") || ""}
-          onChange={(e) => filters.change("status", e.target.value)}
-        >
-          <option value="">Tất cả trạng thái</option>
-          {["PENDING", "APPROVED", "REJECTED", "COMPLETED"].map((status) => (
-            <option key={status} value={status}>
-              {statusLabel(status, "claim")}
-            </option>
-          ))}
-        </Select>
-        <Input
-          label="Mã bài đăng"
-          type="number"
-          min={1}
-          step={1}
-          value={filters.params.get("itemId") || ""}
-          onChange={(e) => filters.change("itemId", e.target.value)}
+      <PageHeader
+        title="Yêu cầu nhận đồ"
+        lead="Quản trị viên chỉ can thiệp khi cần: chủ bài vẫn là người duyệt chính."
+      />
+      <div className="adm-segment-row">
+        <Segment
+          label="Lọc theo trạng thái"
+          value={status}
+          onChange={(key) => filters.change("status", key)}
+          options={[
+            { key: "", label: "Tất cả", count: counts?.total },
+            {
+              key: "PENDING",
+              label: "Chờ duyệt",
+              count: counts?.byStatus.PENDING,
+              alert: Boolean(counts?.byStatus.PENDING),
+            },
+            {
+              key: "APPROVED",
+              label: "Đã chấp thuận",
+              count: counts?.byStatus.APPROVED,
+            },
+            {
+              key: "REJECTED",
+              label: "Đã từ chối",
+              count: counts?.byStatus.REJECTED,
+            },
+            {
+              key: "COMPLETED",
+              label: "Hoàn tất",
+              count: counts?.byStatus.COMPLETED,
+            },
+          ]}
         />
-        <Input
-          label="Mã người gửi"
-          type="number"
-          min={1}
-          step={1}
-          value={filters.params.get("claimantId") || ""}
-          onChange={(e) => filters.change("claimantId", e.target.value)}
-        />
-        <Select
-          label="Sắp xếp yêu cầu"
-          value={filters.params.get("sort") || "newest"}
-          onChange={(e) => filters.change("sort", e.target.value)}
-        >
-          <option value="newest">Mới nhất</option>
-          <option value="oldest">Cũ nhất</option>
-        </Select>
       </div>
+      <FilterBar>
+        <SearchBox
+          value={filters.params.get("keyword") || ""}
+          change={(value) => filters.change("keyword", value)}
+          placeholder="Tìm theo tên bài đăng hoặc người gửi…"
+        />
+        <FilterSelect
+          label="Sắp xếp"
+          value={filters.params.get("sort") || "newest"}
+          onChange={(value) =>
+            filters.change("sort", value === "newest" ? "" : value)
+          }
+          options={SORTS}
+        />
+        {itemId && (
+          <FilterChip
+            label="Bài đăng"
+            name={item.data?.data.title ?? "…"}
+            clear={() => filters.change("itemId", "")}
+          />
+        )}
+        {claimantId && (
+          <FilterChip
+            label="Người gửi"
+            name={claimant.data?.data.fullName ?? "…"}
+            clear={() => filters.change("claimantId", "")}
+          />
+        )}
+      </FilterBar>
       {result.loading ? (
         <Loading />
       ) : result.error ? (
@@ -92,70 +143,96 @@ export function AdminClaimsPage() {
       ) : result.data?.data.length ? (
         <Table
           columns={[
-            "Yêu cầu / Bài đăng",
-            "Người gửi",
+            "Bài đăng",
+            "Người gửi yêu cầu",
             "Trạng thái",
-            "Thao tác",
+            "Ngày gửi",
+            "",
           ]}
+          footer={
+            <TableFooter
+              data={result.data.pagination}
+              noun="yêu cầu"
+              change={filters.page}
+            />
+          }
         >
           {result.data.data.map((claim) => (
             <tr
               key={claim.id}
               className={
                 filters.params.get("claim") === String(claim.id)
-                  ? "admin-selected-row"
-                  : ""
+                  ? "adm-selected"
+                  : undefined
               }
             >
               <td>
-                <strong>Yêu cầu nhận đồ #{claim.id}</strong>
-                <Link to={`/quan-tri/bai-dang/${claim.itemId}`}>
-                  {claim.item.title} ↗
-                </Link>
-                <small>{dateLabel(claim.submittedAt)} · Bài đăng: </small>
-                <span className="admin-item-state">
-                  Trạng thái bài:{" "}
-                  <StatusBadge status={claim.item.status} group="item" />
+                <span className="adm-item">
+                  <Thumb
+                    src={claim.item.imageUrl}
+                    title={claim.item.title}
+                    category={claim.item.category}
+                  />
+                  <span>
+                    <Link to={`/quan-tri/bai-dang/${claim.itemId}`}>
+                      <strong>{claim.item.title}</strong>
+                    </Link>
+                    {claim.owner && (
+                      <small>Người nhặt: {claim.owner.fullName}</small>
+                    )}
+                  </span>
                 </span>
               </td>
               <td>
-                <Link to={`/quan-tri/nguoi-dung/${claim.claimantId}`}>
-                  #{claim.claimantId} ↗
-                </Link>
+                {claim.claimant ? (
+                  <Link to={`/quan-tri/nguoi-dung/${claim.claimantId}`}>
+                    <Person name={claim.claimant.fullName} small />
+                  </Link>
+                ) : (
+                  "—"
+                )}
               </td>
               <td>
                 <StatusBadge status={claim.status} group="claim" />
               </td>
-              <td>
-                <div className="table-actions">
+              <td>{dateLabel(claim.submittedAt)}</td>
+              <td className="adm-actions">
+                <Button
+                  variant="secondary"
+                  className="adm-small"
+                  onClick={() => setEvidence(claim)}
+                >
+                  Bằng chứng
+                </Button>
+                {decidable(claim) && (
                   <Button
-                    variant="secondary"
-                    onClick={() => setEvidence(claim)}
+                    className="adm-small"
+                    onClick={() => setDecision({ claim, decision: "APPROVE" })}
                   >
-                    Xem bằng chứng
+                    Chấp thuận
                   </Button>
-                  {claim.status === "PENDING" &&
-                    claim.item.type === "FOUND" &&
-                    claim.item.status === "CLAIM_PENDING" && (
-                      <>
-                        <Button
-                          onClick={() =>
-                            setDecision({ claim, decision: "APPROVE" })
-                          }
-                        >
-                          Chấp thuận yêu cầu
-                        </Button>
-                        <Button
-                          variant="danger"
-                          onClick={() =>
-                            setDecision({ claim, decision: "REJECT" })
-                          }
-                        >
-                          Từ chối yêu cầu
-                        </Button>
-                      </>
-                    )}
-                </div>
+                )}
+                <MoreMenu
+                  label={`Thao tác khác cho yêu cầu nhận ${claim.item.title}`}
+                >
+                  {decidable(claim) && (
+                    <button
+                      type="button"
+                      className="adm-menu-danger"
+                      onClick={() => setDecision({ claim, decision: "REJECT" })}
+                    >
+                      Từ chối yêu cầu
+                    </button>
+                  )}
+                  <Link to={`/quan-tri/bai-dang/${claim.itemId}`}>
+                    Xem bài đăng
+                  </Link>
+                  <Link
+                    to={`/quan-tri/nhat-ky?entityType=CLAIM&entityId=${claim.id}`}
+                  >
+                    Lịch sử xử lý
+                  </Link>
+                </MoreMenu>
               </td>
             </tr>
           ))}
@@ -163,7 +240,6 @@ export function AdminClaimsPage() {
       ) : (
         <EmptyState title="Không có yêu cầu nhận đồ phù hợp" />
       )}
-      <Pagination data={result.data?.pagination} change={filters.page} />
       {evidence && (
         <EvidenceDialog claim={evidence} close={() => setEvidence(null)} />
       )}
@@ -177,6 +253,7 @@ export function AdminClaimsPage() {
     </>
   );
 }
+const claimName = (claim: AdminClaim) => `yêu cầu nhận “${claim.item.title}”`;
 function EvidenceDialog({
   claim,
   close,
@@ -187,7 +264,7 @@ function EvidenceDialog({
   return (
     <Modal
       className="claim-inspector"
-      title={`Bằng chứng yêu cầu nhận đồ #${claim.id}`}
+      title={`Bằng chứng ${claimName(claim)}`}
       close={close}
     >
       <ClaimComparison claim={claim} />
@@ -198,6 +275,7 @@ function EvidenceDialog({
       <ReportButton
         targetType="CLAIM"
         targetId={claim.id}
+        targetName={`“${claim.item.title}”`}
         label="Báo cáo yêu cầu này"
       />
     </Modal>
@@ -242,26 +320,33 @@ function ClaimComparison({ claim }: { claim: AdminClaim }) {
               <>
                 <div className="admin-claim-summary">
                   <div className="admin-claim-image">
-                    <ItemImage src={data.images[0]?.url} title={data.title} />
+                    <ItemImage
+                      src={data.images[0]?.url}
+                      title={data.title}
+                      category={data.category?.name}
+                    />
                   </div>
                   <div>
-                    <h3>{data.title}</h3>
+                    <h3>
+                      <Link to={`/quan-tri/bai-dang/${data.id}`}>
+                        {data.title}
+                      </Link>
+                    </h3>
                     <div className="badge-row">
-                      <StatusBadge status={data.type} group="itemType" />
+                      <StatusBadge status={data.type} group="itemTypeShort" />
                       <StatusBadge status={data.status} group="item" />
                     </div>
                     <p>
-                      Bài đăng{" "}
-                      <Link to={`/quan-tri/bai-dang/${data.id}`}>
-                        #{data.id}
-                      </Link>{" "}
-                      · Chủ bài{" "}
+                      Người nhặt:{" "}
                       <Link to={`/quan-tri/nguoi-dung/${data.userId}`}>
-                        #{data.userId}
+                        {data.ownerName ??
+                          claim.owner?.fullName ??
+                          "Xem tài khoản"}
                       </Link>
                     </p>
                     <p>
-                      {data.location?.name} · {dateLabel(data.eventDate)}
+                      {data.location?.name ?? "Chưa rõ địa điểm"} ·{" "}
+                      {dateLabel(data.eventDate)}
                     </p>
                   </div>
                 </div>
@@ -273,7 +358,7 @@ function ClaimComparison({ claim }: { claim: AdminClaim }) {
           <p className="admin-claim-sender">
             <Icon name="users" /> Người gửi yêu cầu{" "}
             <Link to={`/quan-tri/nguoi-dung/${claim.claimantId}`}>
-              #{claim.claimantId}
+              {claim.claimant?.fullName ?? "Xem tài khoản"}
             </Link>
           </p>
           <p>
@@ -296,7 +381,19 @@ function ClaimComparison({ claim }: { claim: AdminClaim }) {
               retry={() => setAttempt((old) => old + 1)}
             />
           ) : evidence.data ? (
-            <p className="proof pre-wrap">{evidence.data.proofDescription}</p>
+            <>
+              {evidence.data.answers && evidence.data.answers.length > 0 && (
+                <dl className="claim-answers">
+                  {evidence.data.answers.map((answer) => (
+                    <div key={answer.questionId}>
+                      <dt>{answer.question}</dt>
+                      <dd>{answer.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <p className="proof pre-wrap">{evidence.data.proofDescription}</p>
+            </>
           ) : (
             <Loading />
           )}
@@ -324,7 +421,7 @@ function DecisionDialog({
     <ReasonDialog
       wide
       confirmVariant={decision === "REJECT" ? "danger" : "primary"}
-      title={`${decision === "APPROVE" ? "Chấp thuận" : "Từ chối"} yêu cầu nhận đồ #${claim.id}`}
+      title={`${decision === "APPROVE" ? "Chấp thuận" : "Từ chối"} ${claimName(claim)}${claim.claimant ? ` của ${claim.claimant.fullName}` : ""}`}
       close={close}
       busy={mutation.busy}
       blocked={recusal.loading || recusal.related === true}

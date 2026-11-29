@@ -4,25 +4,19 @@ import { invalidate } from "../../lib/api";
 import type { Dashboard } from "../../lib/extended-types";
 import { Button, ErrorState, Loading } from "../../components/ui";
 import { Icon } from "../../components/Icon";
-import { ACTION_LABELS, ENTITY_LABELS } from "./ActivityPage";
-import { ActivityChart } from "./Charts";
+import { initial } from "../../components/AccountShell";
+import { activityVerb } from "./activity-text";
+import { ActivityChart, MonthlyBars } from "./Charts";
+import { categoryShares, dashboardCsv } from "../../lib/admin-dashboard";
 import {
-  categoryShares,
-  dashboardCsv,
-  monthlyPaths,
-  percentChange,
-} from "../../lib/admin-dashboard";
+  ago,
+  clock,
+  FilterSelect,
+  fullDate,
+  number,
+  PageHeader,
+} from "./shared";
 
-const number = (value: number) => value.toLocaleString("vi-VN");
-const ago = (value: string) => {
-  const minutes = Math.max(
-    0,
-    Math.round((Date.now() - new Date(value).getTime()) / 60000),
-  );
-  if (minutes < 60) return `${minutes || 1} phút`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)} giờ`;
-  return `${Math.round(minutes / 1440)} ngày`;
-};
 function download(text: string) {
   const url = URL.createObjectURL(
     new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }),
@@ -34,56 +28,13 @@ function download(text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function MonthlyChart({
-  rows,
-}: {
-  rows: NonNullable<Dashboard["monthlyItems"]>;
-}) {
-  const chart = monthlyPaths(rows, 640, 220);
-  return (
-    <figure className="admin-line-chart">
-      <svg
-        viewBox="0 0 640 250"
-        role="img"
-        aria-label={`Bài đăng 12 tháng gần nhất. ${rows.map((row) => `${row.month}: ${row.lost} bị mất, ${row.found} nhặt được`).join("; ")}`}
-      >
-        <defs>
-          <linearGradient id="lost-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#f04438" stopOpacity=".18" />
-            <stop offset="1" stopColor="#f04438" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="found-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#12b76a" stopOpacity=".18" />
-            <stop offset="1" stopColor="#12b76a" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {chart.grid.map((y) => (
-          <line key={y} x1="0" x2="640" y1={y} y2={y} className="grid" />
-        ))}
-        <path d={chart.lostArea} fill="url(#lost-fill)" />
-        <path d={chart.foundArea} fill="url(#found-fill)" />
-        <path d={chart.lost} className="line lost" />
-        <path d={chart.found} className="line found" />
-        {chart.labels.map((label) => (
-          <text key={label.x} x={label.x} y="245" textAnchor="middle">
-            {label.text}
-          </text>
-        ))}
-      </svg>
-      <figcaption className="sr-only">
-        Số tin Bị mất và Nhặt được theo tháng
-      </figcaption>
-    </figure>
-  );
-}
-
 function CategoryDonut({ rows }: { rows: Dashboard["categories"] }) {
   const shares = categoryShares(rows);
   if (!shares.total) return <p className="muted">Chưa có bài đăng.</p>;
   return (
-    <div className="admin-category">
+    <div className="adm-donut">
       <div
-        className="admin-ring"
+        className="adm-ring"
         style={{ background: shares.background }}
         role="img"
         aria-label={shares.rows
@@ -108,57 +59,98 @@ function CategoryDonut({ rows }: { rows: Dashboard["categories"] }) {
   );
 }
 
+const RANGES = [
+  ["7", "7 ngày qua"],
+  ["30", "30 ngày qua"],
+  ["90", "90 ngày qua"],
+] as const;
+
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const days = ["7", "90"].includes(params.get("khoang") || "")
     ? params.get("khoang")!
     : "30";
   const result = useResource<Dashboard>("/admin/dashboard", { days });
-  if (result.loading) return <Loading />;
+  const now = new Date();
+  const header = (
+    <PageHeader
+      title="Tổng quan hệ thống"
+      lead={`Cập nhật lúc ${clock(now)} · ${fullDate(now)}`}
+    >
+      <FilterSelect
+        label="Khoảng thời gian"
+        value={days}
+        onChange={(value) => setParams(value === "30" ? {} : { khoang: value })}
+        options={RANGES}
+      />
+      <Button variant="secondary" onClick={invalidate}>
+        <Icon name="refresh" width="18" height="18" /> Làm mới
+      </Button>
+      <Button
+        disabled={!result.data}
+        onClick={() => result.data && download(dashboardCsv(result.data.data))}
+      >
+        <Icon name="download" width="18" height="18" /> Xuất CSV
+      </Button>
+    </PageHeader>
+  );
+  if (result.loading)
+    return (
+      <div className="adm-dashboard">
+        {header}
+        <Loading />
+      </div>
+    );
   if (result.error)
-    return <ErrorState error={result.error} retry={invalidate} />;
+    return (
+      <div className="adm-dashboard">
+        {header}
+        <ErrorState error={result.error} retry={invalidate} />
+      </div>
+    );
   const data = result.data?.data;
   if (!data) return null;
   const growth = data.growth;
   const queue = data.queue;
-  const itemsChange = growth
-    ? percentChange(growth.newItems30, growth.newItemsPrevious30)
-    : null;
+  const period = `${days} ngày qua`;
   const kpis = [
     {
       icon: "box",
       tone: "blue",
-      value: data.items.total,
-      label: "Tổng bài đăng",
-      sub:
-        itemsChange === null
-          ? `${number(growth?.newItems30 ?? 0)} bài trong ${days} ngày`
-          : `${itemsChange >= 0 ? "+" : ""}${itemsChange}% so với ${days} ngày trước`,
+      tag: period,
+      value: growth?.newItems30 ?? 0,
+      label: "Bài đăng mới",
+      sub: `${number(growth?.newLost30 ?? 0)} Bị mất · ${number(growth?.newFound30 ?? 0)} Nhặt được`,
       to: "/quan-tri/bai-dang",
     },
     {
       icon: "smile",
       tone: "green",
-      value: data.items.returned,
+      tag: period,
+      value: growth?.returned30 ?? 0,
       label: "Đồ đã trao lại",
-      sub: `+${number(growth?.returned30 ?? 0)} trong ${days} ngày`,
+      sub: growth?.returned30
+        ? `${number(data.items.returned)} món trên toàn hệ thống`
+        : "Chưa có giao dịch hoàn tất",
       to: "/quan-tri/bai-dang?status=RETURNED",
     },
     {
       icon: "users",
       tone: "violet",
+      tag: `+${number(growth?.newUsers30 ?? 0)} người mới`,
       value: data.users.total,
       label: "Người dùng",
-      sub: `+${number(growth?.newUsers30 ?? 0)} người mới`,
+      sub: `trong ${period}`,
       to: "/quan-tri/nguoi-dung",
     },
     {
       icon: "flag",
       tone: "red",
+      tag: "Toàn hệ thống",
       value: queue?.reports ?? data.reports.byStatus.PENDING,
       label: "Báo cáo chờ xử lý",
       sub: queue?.overdueReports
-        ? `${queue.overdueReports} quá 24 giờ`
+        ? `${number(queue.overdueReports)} báo cáo quá 24 giờ`
         : "Không có báo cáo quá hạn",
       to: "/quan-tri/bao-cao?status=PENDING",
     },
@@ -169,16 +161,16 @@ export function DashboardPage() {
       tone: "red",
       label: "Báo cáo vi phạm",
       sub: queue?.overdueReports
-        ? `${queue.overdueReports} báo cáo quá 24 giờ`
+        ? `${number(queue.overdueReports)} quá 24 giờ chưa xem`
         : "Chờ xem xét hoặc đang xem xét",
       count: queue?.reports ?? 0,
-      to: "/quan-tri/bao-cao?status=PENDING",
+      to: "/quan-tri/bao-cao",
     },
     {
-      icon: "shield",
+      icon: "alert",
       tone: "amber",
       label: "Khiếu nại bàn giao",
-      sub: "Cần quản trị viên phân xử",
+      sub: "Bàn giao đang bị khóa, cần quản trị viên",
       count: queue?.disputes ?? 0,
       to: "/quan-tri/khieu-nai",
     },
@@ -186,84 +178,48 @@ export function DashboardPage() {
       icon: "message",
       tone: "blue",
       label: "Hộp thư liên hệ",
-      sub: "Chưa phản hồi",
+      sub: `${number(queue?.contacts ?? 0)} thư chưa xử lý`,
       count: queue?.contacts ?? 0,
       to: "/quan-tri/lien-he",
     },
   ] as const;
+  const waiting = queueRows.reduce((sum, row) => sum + row.count, 0);
   return (
-    <div className="admin-dashboard">
-      <header className="admin-dash-head">
-        <div>
-          <h1>Tổng quan hệ thống</h1>
-          <p>
-            Cập nhật lúc{" "}
-            {new Date().toLocaleString("vi-VN", {
-              hour: "2-digit",
-              minute: "2-digit",
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-            })}
-          </p>
-        </div>
-        <div className="actions">
-          <label className="admin-range">
-            <span className="sr-only">Khoảng thời gian</span>
-            <select
-              value={days}
-              onChange={(e) =>
-                setParams(
-                  e.target.value === "30" ? {} : { khoang: e.target.value },
-                )
-              }
-            >
-              <option value="7">7 ngày qua</option>
-              <option value="30">30 ngày qua</option>
-              <option value="90">90 ngày qua</option>
-            </select>
-          </label>
-          <Button variant="secondary" onClick={invalidate}>
-            <Icon name="refresh" /> Làm mới
-          </Button>
-          <Button onClick={() => download(dashboardCsv(data))}>
-            <Icon name="download" /> Xuất CSV
-          </Button>
-        </div>
-      </header>
-      <div className="admin-kpis">
+    <div className="adm-dashboard">
+      {header}
+      <div className="adm-kpis">
         {kpis.map((kpi) => (
-          <Link key={kpi.label} className="admin-kpi" to={kpi.to}>
-            <span className={`admin-kpi-icon ${kpi.tone}`}>
-              <Icon name={kpi.icon} />
+          <Link key={kpi.label} className="adm-card adm-kpi" to={kpi.to}>
+            <span className={`adm-icon ${kpi.tone}`}>
+              <Icon name={kpi.icon} width="20" height="20" />
             </span>
+            <small className="adm-kpi-tag">{kpi.tag}</small>
             <strong>{number(kpi.value)}</strong>
             <span>{kpi.label}</span>
             <small>{kpi.sub}</small>
           </Link>
         ))}
       </div>
-      <div className="admin-dash-row">
-        <section className="admin-card" aria-labelledby="monthly-title">
-          <div className="admin-card-head">
+      <div className="adm-row wide-left">
+        <section className="adm-card" aria-labelledby="monthly-title">
+          <div className="adm-card-head">
             <h2 id="monthly-title">Bài đăng theo tháng</h2>
-            <span className="admin-legend">
+            <span className="adm-legend">
               <i className="lost" /> Bị mất <i className="found" /> Nhặt được
             </span>
           </div>
-          <MonthlyChart rows={data.monthlyItems ?? []} />
+          <MonthlyBars rows={data.monthlyItems ?? []} />
         </section>
-        <section className="admin-card" aria-labelledby="queue-title">
-          <h2 id="queue-title">Hàng đợi cần xử lý</h2>
-          <div className="admin-queue-list">
+        <section className="adm-card" aria-labelledby="queue-title">
+          <div className="adm-card-head">
+            <h2 id="queue-title">Cần xử lý</h2>
+            {waiting > 0 && <b className="adm-count-badge">{waiting}</b>}
+          </div>
+          <div className="adm-queue">
             {queueRows.map((row) => (
-              <Link
-                key={row.label}
-                to={row.to}
-                className={row.count ? "" : "is-clear"}
-              >
-                <span className={`admin-kpi-icon ${row.tone}`}>
-                  <Icon name={row.icon} />
+              <Link key={row.label} to={row.to}>
+                <span className={`adm-icon ${row.tone}`}>
+                  <Icon name={row.icon} width="20" height="20" />
                 </span>
                 <span>
                   <strong>{row.label}</strong>
@@ -271,39 +227,41 @@ export function DashboardPage() {
                     {row.count ? row.sub : "Không còn việc tồn đọng"}
                   </small>
                 </span>
-                <b className={row.tone}>{row.count}</b>
+                <b className={row.count ? row.tone : "zero"}>{row.count}</b>
+                <Icon name="chevron" width="16" height="16" className="right" />
               </Link>
             ))}
           </div>
         </section>
       </div>
-      <div className="admin-dash-row reverse">
-        <section className="admin-card" aria-labelledby="category-title">
+      <div className="adm-row wide-right">
+        <section className="adm-card" aria-labelledby="category-title">
           <h2 id="category-title">Theo danh mục</h2>
           <CategoryDonut rows={data.categories} />
         </section>
-        <section className="admin-card" aria-labelledby="recent-title">
-          <div className="admin-card-head">
+        <section className="adm-card" aria-labelledby="recent-title">
+          <div className="adm-card-head">
             <h2 id="recent-title">Hoạt động gần đây</h2>
-            <Link className="link-more" to="/quan-tri/nhat-ky">
-              Xem nhật ký
+            <Link className="adm-link" to="/quan-tri/nhat-ky">
+              Xem nhật ký <Icon name="arrow" width="16" height="16" />
             </Link>
           </div>
           {data.recentLogs?.length ? (
-            <ul className="admin-recent">
-              {data.recentLogs.map((log) => (
+            <ul className="adm-recent">
+              {data.recentLogs.slice(0, 4).map((log) => (
                 <li key={log.id}>
-                  <span className="avatar">
-                    {(log.actorName || "H").slice(0, 1)}
+                  <span className="avatar" aria-hidden="true">
+                    {initial(log.actorName || "Hệ thống")}
                   </span>
                   <p>
                     <strong>{log.actorName || "Hệ thống"}</strong>{" "}
-                    {(
-                      ACTION_LABELS[log.action] || log.action
-                    ).toLocaleLowerCase("vi")}
-                    {log.entityId
-                      ? ` · ${ENTITY_LABELS[log.entityType] || log.entityType} #${log.entityId}`
-                      : ""}
+                    {activityVerb(log)}
+                    {log.targetTitle && (
+                      <>
+                        {" "}
+                        <strong>{log.targetTitle}</strong>
+                      </>
+                    )}
                   </p>
                   <time dateTime={log.createdAt}>{ago(log.createdAt)}</time>
                 </li>
@@ -314,9 +272,14 @@ export function DashboardPage() {
           )}
         </section>
       </div>
-      <section className="admin-card" aria-labelledby="activity-title">
-        <h2 id="activity-title">Số thao tác {days} ngày gần đây</h2>
-        <ActivityChart rows={data.recentActivity} />
+      <section
+        className="adm-card adm-activity"
+        aria-labelledby="activity-title"
+      >
+        <h2 id="activity-title">
+          Thao tác của quản trị và người dùng · {days} ngày
+        </h2>
+        <ActivityChart rows={data.recentActivity} days={Number(days)} />
       </section>
     </div>
   );

@@ -70,7 +70,7 @@ export function activityDetailLabel(
         : "Chưa xác định";
   }
   if (typeof value === "boolean") return value ? "Có" : "Không";
-  // Only counts and references are rendered as numbers; no arbitrary structures or debug text.
+  // Counts are rendered as numbers. References name what they point to, never a database ID.
   if (
     [
       "itemId",
@@ -81,9 +81,11 @@ export function activityDetailLabel(
   ) {
     const text = String(value);
     return /^\d+$/.test(text)
-      ? ["itemId", "decisionLogId"].includes(key)
-        ? `#${text}`
-        : text
+      ? key === "itemId"
+        ? "Bài đăng liên quan"
+        : key === "decisionLogId"
+          ? "Quyết định liên quan"
+          : text
       : "Chưa xác định";
   }
   return "Chưa xác định";

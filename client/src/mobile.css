@@ -76,9 +76,6 @@
   .handover-form:has(textarea) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .admin-shell .admin-topbar:not(.has-record) {
-    display: flex;
-  }
 }
 
 @media (max-width: 960px) {
@@ -87,9 +84,6 @@
   }
   .filter-panel-head {
     gap: 8px;
-  }
-  .admin-shell .admin-topbar:not(.has-record) {
-    display: flex;
   }
 }
 
@@ -202,7 +196,6 @@
   .link-more,
   .text-button,
   .button.small,
-  .table-actions .button,
   .reset-filters {
     min-height: 44px;
   }
@@ -488,12 +481,6 @@
   .search-first {
     padding-bottom: 0;
   }
-  .stat-grid {
-    gap: 12px;
-  }
-  .stat-card {
-    padding: 16px;
-  }
   .claim-card .actions,
   .handover-panel .actions,
   dialog .actions {
@@ -643,32 +630,6 @@
   .messages-page .chat-layout:not(.context-open) {
     grid-template-rows: minmax(0, 1fr);
   }
-  .admin-dash-head,
-  .admin-card-head {
-    flex-wrap: wrap;
-  }
-  .admin-dash-head > .actions {
-    flex-wrap: wrap;
-    width: 100%;
-  }
-  .admin-card,
-  .admin-kpi {
-    padding: 16px;
-  }
-  .admin-kpis {
-    gap: 10px;
-  }
-  .admin-kpi small {
-    font-size: 13px;
-  }
-  .admin-category {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .admin-shell .admin-filters input,
-  .admin-shell .admin-filters select {
-    font-size: 16px;
-  }
   .table-scroll,
   .report-table {
     min-width: 0;
@@ -686,9 +647,5 @@
   }
   .hero-stats > div {
     flex-wrap: wrap;
-  }
-  .stat-grid,
-  .admin-kpis {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

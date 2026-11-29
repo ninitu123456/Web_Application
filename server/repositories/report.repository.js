@@ -32,26 +32,39 @@ export function createReportRepository(pool, execute = (sql, values = []) => que
       const [rows] = await execute(`SELECT ${columns} FROM reports${clause} ORDER BY created_at DESC, report_id DESC LIMIT ? OFFSET ?`, [...values, options.limit, (options.page - 1) * options.limit]);
       return { rows, total: count.total };
     },
-    /** Display names for the reporter's own list. Hidden Items resolve to nothing. */
-    async targets(rows) {
+    /**
+     * Display names for report targets. The reporter's own list hides Items that were
+     * taken down; the admin view (`admin: true`) sees them, plus status, owner and report count.
+     */
+    async targets(rows, { admin = false } = {}) {
+      const visible = (column) => admin ? '' : ` AND ${hiddenItemSql(column)}=0`;
       const ids = (type, column) => [...new Set(rows.filter((row) => row.target_type === type).map((row) => String(row[column])))];
       const list = (values) => values.map(() => '?').join(',');
       const result = new Map();
       const items = ids('ITEM', 'item_id'), users = ids('USER', 'reported_user_id'), claims = ids('CLAIM', 'claim_id');
       if (items.length) {
-        const [found] = await execute(`SELECT i.item_id, i.title, i.type, cat.name AS category_name, (SELECT im.image_url FROM item_images im WHERE im.item_id=i.item_id ORDER BY im.image_id LIMIT 1) AS image_url
-          FROM items i JOIN categories cat ON cat.category_id=i.category_id WHERE i.item_id IN (${list(items)}) AND ${hiddenItemSql('i.item_id')}=0`, items);
-        for (const row of found) result.set(`ITEM:${row.item_id}`, { title: row.title, type: row.type, category: row.category_name, imageUrl: row.image_url ?? null });
+        const extra = admin ? `, i.status, owner.full_name AS owner_name, (SELECT COUNT(*) FROM reports r WHERE r.item_id=i.item_id) AS report_count` : '';
+        const [found] = await execute(`SELECT i.item_id, i.title, i.type, cat.name AS category_name, (SELECT im.image_url FROM item_images im WHERE im.item_id=i.item_id ORDER BY im.image_id LIMIT 1) AS image_url${extra}
+          FROM items i JOIN categories cat ON cat.category_id=i.category_id JOIN users owner ON owner.user_id=i.user_id WHERE i.item_id IN (${list(items)})${visible('i.item_id')}`, items);
+        for (const row of found) result.set(`ITEM:${row.item_id}`, { title: row.title, type: row.type, category: row.category_name, imageUrl: row.image_url ?? null,
+          ...(admin ? { status: row.status, ownerName: row.owner_name, reportCount: Number(row.report_count) } : {}) });
       }
       if (users.length) {
         const [found] = await execute(`SELECT user_id, full_name FROM users WHERE user_id IN (${list(users)})`, users);
         for (const row of found) result.set(`USER:${row.user_id}`, { fullName: row.full_name });
       }
       if (claims.length) {
-        const [found] = await execute(`SELECT c.claim_id, i.item_id, i.title FROM claims c JOIN items i ON i.item_id=c.item_id WHERE c.claim_id IN (${list(claims)}) AND ${hiddenItemSql('i.item_id')}=0`, claims);
+        const [found] = await execute(`SELECT c.claim_id, i.item_id, i.title FROM claims c JOIN items i ON i.item_id=c.item_id WHERE c.claim_id IN (${list(claims)})${visible('i.item_id')}`, claims);
         for (const row of found) result.set(`CLAIM:${row.claim_id}`, { itemTitle: row.title, itemId: Number(row.item_id) });
       }
       return result;
+    },
+    /** Reporter names keyed by user id (admin views). */
+    async reporters(rows) {
+      const ids = [...new Set(rows.map((row) => String(row.reporter_id)))];
+      if (!ids.length) return new Map();
+      const [found] = await execute(`SELECT user_id, full_name FROM users WHERE user_id IN (${ids.map(() => '?').join(',')})`, ids);
+      return new Map(found.map((row) => [String(row.user_id), row.full_name]));
     },
     async findById(id) { const [[row]] = await execute(`SELECT ${columns} FROM reports WHERE report_id=?`, [id]); return row; },
     async findForUpdate(id) { const [[row]] = await execute(`SELECT ${columns} FROM reports WHERE report_id=? FOR UPDATE`, [id]); return row; },

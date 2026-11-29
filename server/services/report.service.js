@@ -3,6 +3,17 @@ import { reportDto, paged } from '../utils/workflow-dto.js';
 
 function adminOnly(identity) { if (identity.role !== 'ADMIN') throw new HttpError(403, 'Không có quyền truy cập'); }
 export function createReportService(repository) {
+  const key = (row) => `${row.target_type}:${row.item_id ?? row.reported_user_id ?? row.claim_id}`;
+  /** Admin DTO: adds `reporter` and `target` (title, owner, report count…) to each report. */
+  async function adminNames(rows) {
+    const targets = rows.length && repository.targets ? await repository.targets(rows, { admin: true }) : new Map();
+    const reporters = rows.length && repository.reporters ? await repository.reporters(rows) : new Map();
+    return (row) => {
+      const dto = reportDto(row);
+      const name = reporters.get(String(row.reporter_id));
+      return { ...dto, reporter: name == null ? null : { id: dto.reporterId, fullName: name }, target: targets.get(key(row)) ?? null };
+    };
+  }
   return {
     async create(identity, input) {
       try {
@@ -22,10 +33,20 @@ export function createReportService(repository) {
     async mine(identity, options) {
       const { rows, total } = await repository.list(identity.id, options);
       const targets = rows.length && repository.targets ? await repository.targets(rows) : new Map();
-      return paged(rows, total, options, (row) => ({ ...reportDto(row), target: targets.get(`${row.target_type}:${row.item_id ?? row.reported_user_id ?? row.claim_id}`) ?? null }));
+      return paged(rows, total, options, (row) => ({ ...reportDto(row), target: targets.get(key(row)) ?? null }));
     },
-    async list(identity, options) { adminOnly(identity); const { rows, total } = await repository.list(null, options); return paged(rows, total, options, reportDto); },
-    async get(identity, id) { adminOnly(identity); const row = await repository.findById(id); if (!row) throw new HttpError(404, 'Không tìm thấy báo cáo'); return reportDto(row); },
+    async list(identity, options) {
+      adminOnly(identity);
+      const { rows, total } = await repository.list(null, options);
+      const named = await adminNames(rows);
+      return paged(rows, total, options, named);
+    },
+    async get(identity, id) {
+      adminOnly(identity);
+      const row = await repository.findById(id);
+      if (!row) throw new HttpError(404, 'Không tìm thấy báo cáo');
+      return (await adminNames([row]))(row);
+    },
     async update(identity, id, { status }) {
       adminOnly(identity);
       return repository.withTransaction(async (source) => {

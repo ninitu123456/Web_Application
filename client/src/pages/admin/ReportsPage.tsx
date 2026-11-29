@@ -1,146 +1,184 @@
 import { statusLabel } from "../../lib/display-labels";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useResource } from "../../lib/hooks";
 import { invalidate } from "../../lib/api";
 import type { Dashboard, Report, ReportStatus } from "../../lib/extended-types";
-import type { Item } from "../../lib/types";
 import {
   Button,
   ConfirmDialog,
-  dateLabel,
   EmptyState,
   ErrorState,
   Loading,
-  ItemImage,
-  Pagination,
-  Select,
   StatusBadge,
 } from "../../components/ui";
-import { TargetReference } from "../MyReportsPage";
+import { Icon } from "../../components/Icon";
+import { initial } from "../../components/AccountShell";
 import {
-  AdminTitle,
+  ago,
+  clock,
+  fullDate,
   MutationError,
-  Table,
+  number,
+  PageHeader,
+  PageNumbers,
+  Thumb,
   useAdminQuery,
+  useCrumb,
   useMutation,
 } from "./shared";
+
+const KIND: Record<string, string> = {
+  ITEM: "Bài đăng",
+  USER: "Người dùng",
+  CLAIM: "Yêu cầu nhận đồ",
+};
+const STATUS_CARDS: [ReportStatus, string][] = [
+  ["PENDING", "Chờ xem xét"],
+  ["REVIEWING", "Đang xem xét"],
+  ["RESOLVED", "Đã xử lý"],
+  ["DISMISSED", "Không vi phạm"],
+];
+/** What the report is about, by name. */
+export function targetName(report: Report) {
+  const target = report.target;
+  if (!target) return "Nội dung không còn tồn tại";
+  if (report.targetType === "USER") return target.fullName ?? "Người dùng";
+  if (report.targetType === "CLAIM")
+    return `Nhận “${target.itemTitle ?? "một món đồ"}”`;
+  return target.title ?? "Bài đăng";
+}
+
 export function AdminReportsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const list = useRef<HTMLElement>(null);
-  const previousSelection = useRef(id);
-  useEffect(() => {
-    if (!id && previousSelection.current) list.current?.focus();
-    previousSelection.current = id;
-  }, [id]);
   const filters = useAdminQuery(["status"]);
   const result = useResource<Report[]>("/admin/reports", filters.query);
   const summary = useResource<Dashboard>("/admin/dashboard");
   const totals = summary.data?.data.reports;
+  const [search, setSearch] = useState("");
+  const status = filters.params.get("status") || "";
+  const suffix = filters.params.size ? `?${filters.params}` : "";
+  const rows = (result.data?.data ?? []).filter((report) => {
+    const keyword = search.trim().toLocaleLowerCase("vi");
+    return (
+      !keyword ||
+      [report.reason, targetName(report), report.reporter?.fullName ?? ""]
+        .join(" ")
+        .toLocaleLowerCase("vi")
+        .includes(keyword)
+    );
+  });
+  // Move focus to the detail only when the admin picked a report, not on auto-select.
+  const previous = useRef(id);
+  const picked = Boolean(previous.current && previous.current !== id);
+  useEffect(() => {
+    previous.current = id;
+  }, [id]);
+  // Open the first report instead of an empty detail pane.
+  const first = result.data?.data[0]?.id;
+  useEffect(() => {
+    if (!id && first)
+      navigate(`/quan-tri/bao-cao/${first}${suffix}`, { replace: true });
+  }, [id, first, suffix, navigate]);
   return (
     <>
-      <AdminTitle title="Báo cáo vi phạm" />
-      {totals && (
-        <div className="stat-grid admin-report-stats">
-          {[
-            ["Chờ xem xét", totals.byStatus.PENDING],
-            ["Đang xem xét", totals.byStatus.REVIEWING],
-            [
-              "Đã kết thúc",
-              totals.byStatus.RESOLVED + totals.byStatus.DISMISSED,
-            ],
-          ].map(([label, count]) => (
-            <article className="panel stat-card" key={label}>
-              <span>{label} · toàn hệ thống</span>
-              <strong>{Number(count).toLocaleString("vi-VN")}</strong>
-            </article>
-          ))}
-        </div>
-      )}
+      <PageHeader
+        title="Báo cáo vi phạm"
+        lead="Xem xét các báo cáo người dùng gửi lên."
+      />
+      <div
+        className="adm-status-cards"
+        role="group"
+        aria-label="Lọc theo trạng thái báo cáo"
+      >
+        {STATUS_CARDS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className="adm-card"
+            aria-pressed={status === key}
+            onClick={() => {
+              const next = status === key ? "" : key;
+              navigate(`/quan-tri/bao-cao${next ? `?status=${next}` : ""}`);
+            }}
+          >
+            <strong>{totals ? number(totals.byStatus[key]) : "…"}</strong>
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
       {summary.error && (
         <p className="notice">
           Chưa tải được số liệu tổng báo cáo.{" "}
-          <button onClick={invalidate}>Thử lại</button>
+          <button className="link-button" onClick={invalidate}>
+            Thử lại
+          </button>
         </p>
       )}
-      <div className={`admin-reports ${id ? "with-selection" : ""}`}>
+      <div className="adm-split">
         <section
           ref={list}
           tabIndex={-1}
-          className="panel admin-report-list"
+          className="adm-card adm-split-list"
           aria-label="Danh sách báo cáo"
         >
-          <Select
-            label="Trạng thái báo cáo"
-            value={filters.params.get("status") || ""}
-            onChange={(e) => filters.change("status", e.target.value)}
-          >
-            <option value="">Tất cả trạng thái</option>
-            {["PENDING", "REVIEWING", "RESOLVED", "DISMISSED"].map((status) => (
-              <option key={status} value={status}>
-                {statusLabel(status, "report")}
-              </option>
-            ))}
-          </Select>
-          <p className="muted">
-            {result.data
-              ? `${result.data.pagination?.total ?? 0} báo cáo phù hợp`
-              : "Đang tải danh sách…"}
-          </p>
+          <label className="adm-search wide">
+            <span className="sr-only">Tìm báo cáo</span>
+            <Icon name="search" width="18" height="18" />
+            <input
+              type="search"
+              value={search}
+              placeholder="Tìm báo cáo…"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
           {result.loading ? (
             <Loading />
           ) : result.error ? (
             <ErrorState error={result.error} retry={invalidate} />
-          ) : result.data?.data.length ? (
-            <Table columns={["Báo cáo / Đối tượng", "Trạng thái"]}>
-              {result.data.data.map((report) => (
-                <tr
-                  key={report.id}
-                  className={
-                    String(report.id) === id ? "admin-selected-row" : ""
-                  }
-                >
-                  <td>
-                    <Link
-                      className="admin-record-link"
-                      aria-current={
-                        String(report.id) === id ? "page" : undefined
-                      }
-                      to={`/quan-tri/bao-cao/${report.id}${filters.params.size ? `?${filters.params}` : ""}`}
-                    >
-                      <strong>
-                        #{report.id} · {report.reason}
-                      </strong>
-                      <span>Xem xét →</span>
-                    </Link>
+          ) : rows.length ? (
+            <ul>
+              {rows.map((report) => (
+                <li key={report.id}>
+                  <Link
+                    className="adm-split-row"
+                    aria-current={String(report.id) === id ? "page" : undefined}
+                    to={`/quan-tri/bao-cao/${report.id}${suffix}`}
+                  >
+                    <span className="adm-split-top">
+                      <strong>{report.reason}</strong>
+                      <StatusBadge status={report.status} group="report" />
+                    </span>
+                    <span className="adm-split-target">
+                      <span className="adm-tag">{KIND[report.targetType]}</span>
+                      {targetName(report)}
+                    </span>
                     <small>
-                      Người gửi #{report.reporterId} ·{" "}
-                      {dateLabel(report.createdAt)}
+                      Gửi bởi {report.reporter?.fullName ?? "người dùng"} ·{" "}
+                      {ago(report.createdAt)} trước
                     </small>
-                    <TargetReference
-                      type={report.targetType}
-                      id={report.targetId}
-                      admin
-                    />
-                  </td>
-                  <td>
-                    <StatusBadge status={report.status} group="report" />
-                  </td>
-                </tr>
+                  </Link>
+                </li>
               ))}
-            </Table>
+            </ul>
           ) : (
             <EmptyState title="Không có báo cáo phù hợp" />
           )}
-          <Pagination data={result.data?.pagination} change={filters.page} />
+          {result.data?.pagination && result.data.pagination.totalPages > 1 && (
+            <PageNumbers data={result.data.pagination} change={filters.page} />
+          )}
         </section>
-        <section className="admin-report-detail" aria-label="Chi tiết báo cáo">
+        <section className="adm-split-detail" aria-label="Chi tiết báo cáo">
           {id ? (
-            <ReportDetail key={id} id={id} />
-          ) : (
-            <div className="panel">
-              <EmptyState title="Chọn báo cáo để xem xét" />
+            <ReportDetail key={id} id={id} focus={picked} />
+          ) : !result.loading && !result.data?.data.length ? (
+            <div className="adm-card">
+              <EmptyState title="Không có báo cáo để xem xét" />
             </div>
+          ) : (
+            <Loading />
           )}
         </section>
       </div>
@@ -148,98 +186,175 @@ export function AdminReportsPage() {
   );
 }
 export const AdminReportDetailPage = AdminReportsPage;
-function ReportDetail({ id }: { id: string }) {
-  const [params] = useSearchParams();
+
+const STEPS = ["Đã nhận", "Xem xét", "Kết luận"];
+function ReportSteps({ status }: { status: ReportStatus }) {
+  const states: ("done" | "current" | "todo")[] =
+    status === "PENDING"
+      ? ["done", "current", "todo"]
+      : status === "REVIEWING"
+        ? ["done", "done", "current"]
+        : ["done", "done", "done"];
+  return (
+    <ol className="acc-steps adm-steps3" aria-label="Tiến trình xử lý báo cáo">
+      {STEPS.map((label, index) => {
+        const state = states[index];
+        return (
+          <li
+            key={label}
+            className={state}
+            aria-current={state === "current" ? "step" : undefined}
+          >
+            <span className="acc-step-dot" aria-hidden="true">
+              {state === "done" ? (
+                <Icon name="check" width="15" height="15" />
+              ) : (
+                index + 1
+              )}
+            </span>
+            <span className="acc-step-label">{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function ReportedObject({ report }: { report: Report }) {
+  const target = report.target;
+  if (!target)
+    return <p className="muted">Đối tượng bị báo cáo không còn tồn tại.</p>;
+  if (report.targetType === "USER")
+    return (
+      <div className="adm-object">
+        <span className="avatar large" aria-hidden="true">
+          {initial(target.fullName ?? "?")}
+        </span>
+        <div>
+          <strong>{target.fullName}</strong>
+          <small>Tài khoản người dùng</small>
+        </div>
+        <Link
+          className="button secondary adm-small"
+          to={`/quan-tri/nguoi-dung/${report.targetId}`}
+        >
+          Mở tài khoản <Icon name="external" width="14" height="14" />
+        </Link>
+      </div>
+    );
+  if (report.targetType === "CLAIM")
+    return (
+      <div className="adm-object">
+        <span className="adm-icon violet">
+          <Icon name="shield" width="20" height="20" />
+        </span>
+        <div>
+          <strong>{targetName(report)}</strong>
+          <small>Yêu cầu nhận đồ</small>
+        </div>
+        <Link
+          className="button secondary adm-small"
+          to={`/quan-tri/claims?claim=${report.targetId}${target.itemId ? `&itemId=${target.itemId}` : ""}`}
+        >
+          Mở yêu cầu <Icon name="external" width="14" height="14" />
+        </Link>
+      </div>
+    );
+  return (
+    <div className="adm-object">
+      <Thumb
+        src={target.imageUrl}
+        title={target.title ?? ""}
+        category={target.category}
+        size={64}
+      />
+      <div>
+        <strong>{target.title}</strong>
+        <span className="adm-chips">
+          {target.type && (
+            <StatusBadge status={target.type} group="itemTypeShort" />
+          )}
+          {target.status && <StatusBadge status={target.status} group="item" />}
+        </span>
+        <small>
+          {target.ownerName && `Đăng bởi ${target.ownerName}`}
+          {target.reportCount !== undefined &&
+            ` · ${target.reportCount} báo cáo`}
+        </small>
+      </div>
+      <Link
+        className="button secondary adm-small"
+        to={`/quan-tri/bai-dang/${report.targetId}`}
+      >
+        Mở bài <Icon name="external" width="14" height="14" />
+      </Link>
+    </div>
+  );
+}
+
+function ReportDetail({ id, focus }: { id: string; focus: boolean }) {
   const result = useResource<Report>(`/admin/reports/${id}`);
   const heading = useRef<HTMLHeadingElement>(null);
+  const report = result.data?.data;
+  useCrumb(report?.reason);
   useEffect(() => {
-    if (result.data) heading.current?.focus();
-  }, [id, Boolean(result.data)]);
+    if (report && focus) heading.current?.focus({ preventScroll: true });
+  }, [id, Boolean(report), focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const mutation = useMutation();
   const [next, setNext] = useState<ReportStatus | null>(null);
   if (result.loading) return <Loading />;
   if (result.error)
     return <ErrorState error={result.error} retry={invalidate} />;
-  const report = result.data?.data;
   if (!report) return null;
   return (
-    <>
-      <Link
-        className="back-link"
-        to={`/quan-tri/bao-cao${params.size ? `?${params}` : ""}`}
-      >
-        ← Báo cáo vi phạm
-      </Link>
-
-      <section className="panel">
-        <div className="section-heading">
+    <section className="adm-card adm-report">
+      <div className="adm-report-head">
+        <div>
+          <span className="adm-tag">
+            Báo cáo {KIND[report.targetType].toLocaleLowerCase("vi")}
+          </span>
           <h2 ref={heading} tabIndex={-1}>
-            Báo cáo #{report.id}
+            {report.reason}
           </h2>
-          <StatusBadge status={report.status} group="report" />
         </div>
-        <p>
-          <strong>Lý do:</strong> {report.reason}
-        </p>
-        <p>
-          Đối tượng:{" "}
-          <TargetReference
-            type={report.targetType}
-            id={report.targetId}
-            admin
-          />
-        </p>
+        <StatusBadge status={report.status} group="report" />
+      </div>
+      <blockquote className="adm-quote">
         <p className="pre-wrap">
-          {report.description || "Không có mô tả thêm."}
+          {report.description
+            ? `“${report.description}”`
+            : "Người báo cáo không ghi thêm mô tả."}
         </p>
-        {report.targetType === "ITEM" && (
-          <ReportItemPreview itemId={report.targetId} />
-        )}
-        <dl className="summary-list">
-          <div>
-            <dt>Người gửi</dt>
-            <dd>
-              <Link to={`/quan-tri/nguoi-dung/${report.reporterId}`}>
-                Tài khoản #{report.reporterId}
-              </Link>
-            </dd>
-          </div>
-          <div>
-            <dt>Thời gian gửi</dt>
-            <dd>{dateLabel(report.createdAt)}</dd>
-          </div>
-          {report.reviewedBy && (
-            <div>
-              <dt>Người xử lý gần nhất</dt>
-              <dd>#{report.reviewedBy}</dd>
-            </div>
-          )}
-          {report.reviewedAt && (
-            <div>
-              <dt>Xử lý gần nhất</dt>
-              <dd>{dateLabel(report.reviewedAt)}</dd>
-            </div>
-          )}
-        </dl>
-        <p className="notice">
-          Xử lý báo cáo chỉ đổi trạng thái báo cáo. Đóng bài, đình chỉ tài khoản
-          hoặc giải quyết yêu cầu nhận đồ là quyết định riêng.
-        </p>
-        {report.targetType === "CLAIM" && (
-          <p className="muted">
-            Để xem bằng chứng, hãy tìm yêu cầu nhận đồ theo mã ghi trong báo cáo
-            tại danh sách yêu cầu.{" "}
-            <Link to="/quan-tri/claims">Mở danh sách yêu cầu nhận đồ ↗</Link>
-          </p>
-        )}
+        <footer>
+          —{" "}
+          {report.reporter ? (
+            <Link to={`/quan-tri/nguoi-dung/${report.reporterId}`}>
+              {report.reporter.fullName}
+            </Link>
+          ) : (
+            "Người báo cáo"
+          )}{" "}
+          · {clock(report.createdAt)}, {fullDate(report.createdAt)}
+        </footer>
+      </blockquote>
+      <h3 className="adm-section-label">Đối tượng bị báo cáo</h3>
+      <ReportedObject report={report} />
+      <h3 className="adm-section-label">Tiến trình</h3>
+      <ReportSteps status={report.status} />
+      <p className="adm-warn-note">
+        <Icon name="alert" width="18" height="18" />
+        Xử lý báo cáo chỉ đổi trạng thái báo cáo. Đóng bài, đình chỉ tài khoản
+        hoặc giải quyết yêu cầu nhận đồ là thao tác riêng ở trang đối tượng.
+      </p>
+      <MutationError error={mutation.error} />
+      <div className="adm-card-foot">
         <Link
-          className="text-link"
+          className="adm-link"
           to={`/quan-tri/nhat-ky?entityType=REPORT&entityId=${report.id}`}
         >
-          Xem nhật ký liên quan →
+          Xem nhật ký liên quan
         </Link>
-        <MutationError error={mutation.error} />
-        <div className="actions">
+        <div className="adm-head-actions">
           {report.status === "PENDING" && (
             <Button
               disabled={mutation.busy}
@@ -255,18 +370,24 @@ function ReportDetail({ id }: { id: string }) {
                 disabled={mutation.busy}
                 onClick={() => setNext("DISMISSED")}
               >
-                Bác bỏ báo cáo
+                Không vi phạm
               </Button>
               <Button
                 disabled={mutation.busy}
                 onClick={() => setNext("RESOLVED")}
               >
-                Đánh dấu đã giải quyết
+                Đã xử lý vi phạm
               </Button>
             </>
           )}
+          {(report.status === "RESOLVED" || report.status === "DISMISSED") &&
+            report.reviewedAt && (
+              <span className="muted">
+                Kết luận ngày {fullDate(report.reviewedAt)}
+              </span>
+            )}
         </div>
-      </section>
+      </div>
       {next && (
         <ConfirmDialog
           title={`Chuyển báo cáo sang “${statusLabel(next, "report")}”?`}
@@ -284,32 +405,6 @@ function ReportDetail({ id }: { id: string }) {
             "Thao tác sẽ được ghi nhật ký. Báo cáo đã kết thúc không thể mở lại. Không thể chuyển về trạng thái trước đó."}
         </ConfirmDialog>
       )}
-    </>
-  );
-}
-function ReportItemPreview({ itemId }: { itemId: number }) {
-  const item = useResource<Item>(`/admin/items/${itemId}`);
-  if (item.loading) return <Loading />;
-  if (item.error) return <ErrorState error={item.error} retry={invalidate} />;
-  const data = item.data?.data;
-  return data ? (
-    <section className="admin-related-object">
-      <h3>Đối tượng liên quan</h3>
-      <div>
-        <div className="admin-related-image">
-          <ItemImage src={data.images[0]?.url} title={data.title} />
-        </div>
-        <div>
-          <h3>{data.title}</h3>
-          <div className="badge-row">
-            <StatusBadge status={data.type} group="itemType" />
-            <StatusBadge status={data.status} group="item" />
-          </div>
-          <Link className="text-link" to={`/quan-tri/bai-dang/${data.id}`}>
-            Xem bài đăng #{data.id} →
-          </Link>
-        </div>
-      </div>
     </section>
-  ) : null;
+  );
 }

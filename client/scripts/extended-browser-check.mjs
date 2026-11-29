@@ -139,7 +139,7 @@ export async function extendedBrowserCheck({
     );
     await expect(
       adminPage
-        .locator(".admin-kpi")
+        .locator(".adm-kpi")
         .filter({ hasText: "Người dùng" })
         .locator("strong"),
     ).toHaveText(Number(usersCount.total).toLocaleString("vi-VN"));
@@ -309,16 +309,16 @@ export async function extendedBrowserCheck({
     await confirm(adminPage);
     await expect(
       adminPage
-        .locator(".admin-report-detail .badge")
+        .locator(".adm-report .badge")
         .filter({ hasText: "Đang xem xét" }),
     ).toBeVisible();
     await adminPage
-      .getByRole("button", { name: "Đánh dấu đã giải quyết", exact: true })
+      .getByRole("button", { name: "Đã xử lý vi phạm", exact: true })
       .click();
     await confirm(adminPage);
     await expect(
       adminPage
-        .locator(".admin-report-detail .badge")
+        .locator(".adm-report .badge")
         .filter({ hasText: "Đã giải quyết" }),
     ).toBeVisible();
     const [[unchanged]] = await query(
@@ -338,13 +338,11 @@ export async function extendedBrowserCheck({
       .click();
     await confirm(adminPage);
     await adminPage
-      .getByRole("button", { name: "Bác bỏ báo cáo", exact: true })
+      .getByRole("button", { name: "Không vi phạm", exact: true })
       .click();
     await confirm(adminPage);
     await expect(
-      adminPage
-        .locator(".admin-report-detail .badge")
-        .filter({ hasText: "Đã bác bỏ" }),
+      adminPage.locator(".adm-report .badge").filter({ hasText: "Đã bác bỏ" }),
     ).toBeVisible();
 
     // Both lookup tabs use the same create/update/toggle implementation.
@@ -353,15 +351,11 @@ export async function extendedBrowserCheck({
       const label = kind === "categories" ? "Tên danh mục" : "Tên địa điểm";
       const name = `${noun} browser ${Date.now()}`;
       await adminPage.goto(`${url}/quan-tri/danh-muc-dia-diem?tab=${kind}`);
+      // New entries are added from the row at the top of the table.
+      await adminPage.getByLabel(`Tên ${noun} mới`).fill(name);
       await adminPage
         .getByRole("button", { name: `Thêm ${noun}`, exact: true })
         .click();
-      await adminPage.getByLabel(label).fill(name);
-      await adminPage
-        .getByRole("dialog")
-        .getByRole("button", { name: "Lưu thay đổi", exact: true })
-        .click();
-      await expect(adminPage.getByRole("dialog")).toHaveCount(0);
       let row = adminPage.getByRole("row").filter({ hasText: name });
       await expect(row).toBeVisible();
       await row.getByRole("button", { name: "Đổi tên", exact: true }).click();
@@ -373,11 +367,11 @@ export async function extendedBrowserCheck({
       await expect(adminPage.getByRole("dialog")).toHaveCount(0);
       row = adminPage.getByRole("row").filter({ hasText: name + " mới" });
       await row
-        .getByRole("button", { name: "Ngừng hoạt động", exact: true })
+        .getByRole("button", { name: "Ngừng dùng", exact: true })
         .click();
       await confirm(adminPage);
       await expect(
-        row.getByRole("button", { name: "Bật hoạt động", exact: true }),
+        row.getByRole("button", { name: "Dùng lại", exact: true }),
       ).toBeVisible();
       const publicLookup = await page.request.get(`${url}/api/${kind}`);
       assert.ok(
@@ -385,24 +379,15 @@ export async function extendedBrowserCheck({
           (lookup) => lookup.name === name + " mới",
         ),
       );
-      await row
-        .getByRole("button", { name: "Bật hoạt động", exact: true })
-        .click();
+      await row.getByRole("button", { name: "Dùng lại", exact: true }).click();
       await confirm(adminPage);
+      await adminPage.getByLabel(`Tên ${noun} mới`).fill(name + " mới");
       await adminPage
         .getByRole("button", { name: `Thêm ${noun}`, exact: true })
         .click();
-      await adminPage.getByLabel(label).fill(name + " mới");
-      await adminPage
-        .getByRole("dialog")
-        .getByRole("button", { name: "Lưu thay đổi", exact: true })
-        .click();
       await expect(
-        adminPage.getByRole("dialog").getByRole("alert"),
+        adminPage.locator(".adm-add-row").getByRole("alert"),
       ).toContainText("Tên này đã được sử dụng. Vui lòng chọn tên khác.");
-      await adminPage
-        .getByRole("button", { name: "Đóng hộp thoại", exact: true })
-        .click();
     }
 
     // Canonical moderation includes a mandatory audit reason and does not use the legacy endpoint.
@@ -410,7 +395,7 @@ export async function extendedBrowserCheck({
     const closeItem = await found(userToken, "Canonical close target");
     await adminPage.goto(`${url}/quan-tri/bai-dang/${closeItem.id}`);
     await adminPage
-      .getByRole("button", { name: "Đóng bài có lý do", exact: true })
+      .getByRole("button", { name: "Đóng bài", exact: true })
       .click();
     await decide(adminPage, moderationReason);
     await expect(adminPage.getByText("Đã đóng", { exact: true })).toBeVisible();
@@ -468,7 +453,7 @@ export async function extendedBrowserCheck({
       return route.continue();
     });
     await adminPage
-      .getByRole("button", { name: "Chấp thuận yêu cầu", exact: true })
+      .getByRole("button", { name: "Chấp thuận", exact: true })
       .click();
     await expect(adminPage.getByRole("dialog")).toContainText(
       "Các yêu cầu đang chờ khác sẽ bị từ chối.",
@@ -478,9 +463,10 @@ export async function extendedBrowserCheck({
         .getByRole("dialog")
         .getByRole("heading", { name: "Chưa thể tải nội dung", exact: true }),
     ).toBeVisible();
+    // An unrelated admin sees no recusal notice; only a related one is warned.
     await expect(
-      adminPage.getByRole("dialog").locator(".admin-checked"),
-    ).toBeVisible();
+      adminPage.getByRole("dialog").getByText("Cần quản trị viên khác xử lý."),
+    ).toHaveCount(0);
     await adminPage
       .getByLabel("Lý do xử lý")
       .fill("Đang đối chiếu, chưa xác nhận quyết định");
@@ -544,6 +530,10 @@ export async function extendedBrowserCheck({
       "Admin proof reject",
     );
     await adminPage.goto(`${url}/quan-tri/claims?itemId=${rejectItem.id}`);
+    await adminPage
+      .getByRole("button", { name: /^Thao tác khác cho yêu cầu nhận/ })
+      .first()
+      .click();
     await adminPage
       .getByRole("button", { name: "Từ chối yêu cầu", exact: true })
       .click();
@@ -631,7 +621,7 @@ export async function extendedBrowserCheck({
       `${url}/quan-tri/claims?itemId=${historyItem.id}&status=PENDING`,
     );
     await adminPage
-      .getByRole("button", { name: "Xem bằng chứng", exact: true })
+      .getByRole("button", { name: "Bằng chứng", exact: true })
       .click();
     await expect(
       adminPage.getByRole("dialog").getByText(targetProof, { exact: true }),
@@ -656,7 +646,7 @@ export async function extendedBrowserCheck({
       .getByRole("button", { name: "Đóng hộp thoại", exact: true })
       .click();
     await adminPage
-      .getByRole("button", { name: "Chấp thuận yêu cầu", exact: true })
+      .getByRole("button", { name: "Chấp thuận", exact: true })
       .click();
     await expect(
       adminPage
@@ -693,7 +683,7 @@ export async function extendedBrowserCheck({
       else await route.continue();
     });
     await adminPage
-      .getByRole("button", { name: "Chấp thuận yêu cầu", exact: true })
+      .getByRole("button", { name: "Chấp thuận", exact: true })
       .click();
     await expect(
       adminPage
@@ -715,13 +705,18 @@ export async function extendedBrowserCheck({
     await adminPage.unroute("**/api/admin/claims?**");
     await adminPage.goto(`${url}/quan-tri/bai-dang/${historyItem.id}`);
     await expect(
-      adminPage.getByRole("button", { name: "Đóng bài có lý do", exact: true }),
+      adminPage.getByRole("button", { name: "Đóng bài", exact: true }),
     ).toBeDisabled();
 
     // Activity log has canonical reasons, no private evidence or internal image journal.
     await adminPage.goto(
       url + "/quan-tri/nhat-ky?action=ITEM_MODERATED_CLOSED",
     );
+    // Reasons live in each row's expandable details.
+    for (const toggle of await adminPage
+      .getByRole("button", { name: "Xem chi tiết", exact: true })
+      .all())
+      await toggle.click();
     await expect(
       adminPage.getByText(moderationReason, { exact: true }),
     ).toBeVisible();
@@ -779,7 +774,7 @@ export async function extendedBrowserCheck({
       null,
     );
     await adminPage
-      .getByRole("button", { name: "Kích hoạt tài khoản", exact: true })
+      .getByRole("button", { name: "Khôi phục tài khoản", exact: true })
       .click();
     await confirm(adminPage);
     await login(page, ownerEmail, "/ho-so");

@@ -1,6 +1,6 @@
 ﻿import { query, transaction, databaseTimeout } from '../config/db.js';
 
-import { createAdminModerationRepository } from './admin-moderation.repository.js';
+import { createAdminModerationRepository, logJoins, logTarget } from './admin-moderation.repository.js';
 import { bumpAiVisualCatalogRevision } from '../ai-visual/catalog-revision.js';
 import { lockActiveAdmin } from './admin-actor.js';
 const userColumns = 'u.user_id, u.full_name, u.email, u.account_status, u.created_at, u.updated_at, r.name AS role';
@@ -34,8 +34,9 @@ export function createAdminRepository(pool, execute = (sql, values = []) => quer
     },
     async dashboard(days = 30) {
       const window = [7, 30, 90].includes(days) ? days : 30;
-      const [[users]] = await execute("SELECT COUNT(*) AS total, SUM(account_status='ACTIVE') AS active, SUM(account_status='SUSPENDED') AS suspended FROM users");
-      const [[items]] = await execute("SELECT COUNT(*) AS total, SUM(type='LOST') AS lost, SUM(type='FOUND') AS found, SUM(status='RETURNED') AS returned FROM items");
+      const [[users]] = await execute("SELECT COUNT(*) AS total, SUM(u.account_status='ACTIVE') AS active, SUM(u.account_status='SUSPENDED') AS suspended, SUM(r.name='ADMIN') AS admins FROM users u JOIN roles r ON r.role_id=u.role_id");
+      const [[items]] = await execute(`SELECT COUNT(*) AS total, SUM(type='LOST') AS lost, SUM(type='FOUND') AS found, SUM(status='RETURNED') AS returned,
+        (SELECT COUNT(DISTINCT item_id) FROM reports WHERE item_id IS NOT NULL AND status IN ('PENDING','REVIEWING')) AS reported FROM items`);
       const [[claims]] = await execute('SELECT COUNT(*) AS total FROM claims');
       const [[matches]] = await execute('SELECT COUNT(*) AS total FROM matches');
       const [[reports]] = await execute('SELECT COUNT(*) AS total FROM reports');
@@ -48,6 +49,8 @@ export function createAdminRepository(pool, execute = (sql, values = []) => quer
       const [[growth]] = await execute(`SELECT
         (SELECT COUNT(*) FROM users WHERE created_at >= UTC_TIMESTAMP() - INTERVAL ${window} DAY) AS users_30,
         (SELECT COUNT(*) FROM items WHERE created_at >= UTC_TIMESTAMP() - INTERVAL ${window} DAY) AS items_30,
+        (SELECT COUNT(*) FROM items WHERE type='LOST' AND created_at >= UTC_TIMESTAMP() - INTERVAL ${window} DAY) AS lost_30,
+        (SELECT COUNT(*) FROM items WHERE type='FOUND' AND created_at >= UTC_TIMESTAMP() - INTERVAL ${window} DAY) AS found_30,
         (SELECT COUNT(*) FROM items WHERE created_at >= UTC_TIMESTAMP() - INTERVAL ${window * 2} DAY AND created_at < UTC_TIMESTAMP() - INTERVAL ${window} DAY) AS items_prev_30,
         (SELECT COUNT(*) FROM claims WHERE completed_at >= UTC_TIMESTAMP() - INTERVAL ${window} DAY) AS returned_30`);
       const [[queue]] = await execute(`SELECT
@@ -55,8 +58,8 @@ export function createAdminRepository(pool, execute = (sql, values = []) => quer
         (SELECT COUNT(*) FROM reports WHERE status='PENDING' AND created_at < UTC_TIMESTAMP() - INTERVAL 1 DAY) AS reports_overdue,
         (SELECT COUNT(*) FROM claim_handovers WHERE disputed_at IS NOT NULL AND dispute_resolved_at IS NULL) AS disputes,
         (SELECT COUNT(*) FROM contact_messages WHERE status='NEW') AS contacts`);
-      const [recentLogs] = await execute(`SELECT l.log_id, l.action, l.entity_type, l.entity_id, l.created_at, u.full_name AS actor_name
-        FROM activity_logs l LEFT JOIN users u ON u.user_id=l.user_id ORDER BY l.created_at DESC, l.log_id DESC LIMIT 6`);
+      const [recentLogs] = await execute(`SELECT l.log_id, l.action, l.entity_type, l.entity_id, l.created_at, actor.full_name AS actor_name, ${logTarget} AS target_title
+        ${logJoins} ORDER BY l.created_at DESC, l.log_id DESC LIMIT 6`);
       return { users, items, claims: claims.total, matches: matches.total, reports: reports.total, itemStatuses, claimStatuses, reportStatuses, categories, recentActivity, monthly, growth, queue, recentLogs };
     },
     async listUsers(options) {

@@ -1460,16 +1460,6 @@ body {
   padding: 0;
   margin: 0;
 }
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-}
-.stat-card {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-}
 .stat-icon {
   width: 46px;
   height: 46px;
@@ -1477,19 +1467,6 @@ body {
   display: grid;
   place-items: center;
   margin-bottom: 12px;
-}
-.stat-card strong {
-  font-size: 32px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.stat-card span:not(.stat-icon) {
-  font-weight: 600;
-}
-.stat-card small {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 2px;
 }
 .blue .stat-icon {
   background: var(--primary-soft);
@@ -1530,9 +1507,6 @@ body {
   gap: 10px;
 }
 @media (max-width: 1000px) {
-  .stat-grid {
-    grid-template-columns: 1fr 1fr;
-  }
   .settings-form {
     grid-template-columns: 1fr;
   }
@@ -1870,18 +1844,10 @@ body {
     radial-gradient(900px 500px at 30% -10%, #dde9ff 0%, transparent 60%),
     linear-gradient(#f3f7ff, #eaf1ff);
 }
-.admin-shell .admin-rail {
-  background: #0f1b3d;
-}
 .admin-shell h1,
 .admin-shell h2,
 .admin-shell h3 {
   color: var(--ink);
-}
-.admin-shell .admin-rail a.active,
-.admin-shell .admin-rail a[aria-current="page"] {
-  background: var(--grad);
-  color: #fff;
 }
 .admin-shell .panel,
 .admin-shell .card {
