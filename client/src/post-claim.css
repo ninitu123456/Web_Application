@@ -2079,3 +2079,23 @@ dialog.claim-modal {
   border-color: var(--line-strong);
   box-shadow: none;
 }
+/* Chat header ⋯ menu: report the other person or delete the chat for me. */
+.chat-heading .acc-more {
+  margin-left: auto;
+}
+.acc-more-list > button.chat-delete {
+  color: var(--lost);
+}
+.acc-more-list > button.chat-delete:hover {
+  background: #fff5f4;
+}
+.acc-more-list .report-button {
+  text-decoration: none;
+}
+/* In the chat menu only "Xóa cuộc trò chuyện" is destructive (red). */
+.chat-heading .acc-more-list .report-button {
+  color: var(--ink);
+}
+.acc-more-list .report-button {
+  justify-content: flex-start;
+}

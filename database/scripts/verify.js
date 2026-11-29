@@ -1,4 +1,4 @@
-import { featureTables } from '../features-schema.js';
+import { featureTables, chatClearColumns } from '../features-schema.js';
 import { isDeepStrictEqual } from 'node:util';
 import { tables, metadata, indexes } from '../schema.js';
 import { phase5Additions, activeTargetExpression } from '../phase5-schema.js';
@@ -71,6 +71,8 @@ export async function inspectTable(connection, database, table, { allowPendingAd
   const problems = [];
   const [columns] = await connection.execute(
     'SELECT COLUMN_NAME AS name, COLUMN_TYPE AS type, IS_NULLABLE AS nullable, COLUMN_DEFAULT AS value_default, EXTRA AS extra, COLLATION_NAME AS collation, GENERATION_EXPRESSION AS generation_expression FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION', [database, table.name]);
+  // 027 appends per-participant "cleared up to" markers to conversations.
+  if (table.name === 'conversations' && (!allowPendingFeatures || columns.some(c => c.name === 'cleared_low'))) table = { ...table, columns: { ...table.columns, ...chatClearColumns } };
   // 026 relaxes claims.proof_description; before it runs the column is NOT NULL.
   if (table.name === 'claims' && (!allowPendingFeatures || columns.some(c => c.name === 'proof_description' && c.nullable === 'YES'))) table = { ...table, columns: { ...table.columns, proof_description: 'TEXT NULL' } };
   if (table.name === 'users' && (!allowPendingFeatures || columns.some(c => c.name === 'session_version'))) table = { ...table, columns: { ...table.columns, session_version: 'INT UNSIGNED NOT NULL DEFAULT 0' } };

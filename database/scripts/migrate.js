@@ -1,4 +1,4 @@
-import { featureTables, sessionAlter, claimProofAlter, claimProofVersion } from '../features-schema.js';
+import { featureTables, sessionAlter, claimProofAlter, claimProofVersion, chatClearAlter, chatClearVersion } from '../features-schema.js';
 import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { tables, metadata, createTable } from '../schema.js';
@@ -16,7 +16,7 @@ export async function migrationFiles() {
   const visualMigrations = visualTables.map((table, index) => `${String(index + 14).padStart(3, '0')}_${table.name}.sql`);
   const visualCatalogSeed = '025_ai_visual_catalog_state_seed.sql';
   const featureVersions = ['014_session_version.sql', ...featureTables.map((t, i) => `${String(15 + i).padStart(3, '0')}_${t.name}.sql`)];
-  const expected = [...tableMigrations, ...additiveMigrations, ...visualMigrations, visualCatalogSeed, ...featureVersions, claimProofVersion].sort();
+  const expected = [...tableMigrations, ...additiveMigrations, ...visualMigrations, visualCatalogSeed, ...featureVersions, claimProofVersion, chatClearVersion].sort();
   if (JSON.stringify(files) !== JSON.stringify(expected)) throw new Error('Unexpected migration file list');
   const initial = await Promise.all(tableMigrations.map(async (version, index) => {
     const sql = await readFile(new URL(version, directory), 'utf8');
@@ -49,7 +49,10 @@ export async function migrationFiles() {
   const claimProofSql = await readFile(new URL(claimProofVersion, directory), 'utf8');
   if (claimProofSql.replace(/\r\n/g, '\n').trim() !== claimProofAlter) throw new Error(`Migration differs from definition: ${claimProofVersion}`);
   const claimProof = { version: claimProofVersion, sql: claimProofSql, table: tables.find((t) => t.name === 'claims'), kind: 'claimProof', checksum: createHash('sha256').update(claimProofSql).digest('hex') };
-  return [...initial, ...visual, ...features, claimProof, { version: indexVersion, sql: indexSql, table: tables.find((table) => table.name === 'items'), kind: 'index', indexes,
+  const chatClearSql = await readFile(new URL(chatClearVersion, directory), 'utf8');
+  if (chatClearSql.replace(/\r\n/g, '\n').trim() !== chatClearAlter) throw new Error(`Migration differs from definition: ${chatClearVersion}`);
+  const chatClear = { version: chatClearVersion, sql: chatClearSql, table: featureTables.find((t) => t.name === 'conversations'), kind: 'chatClear', checksum: createHash('sha256').update(chatClearSql).digest('hex') };
+  return [...initial, ...visual, ...features, claimProof, chatClear, { version: indexVersion, sql: indexSql, table: tables.find((table) => table.name === 'items'), kind: 'index', indexes,
     checksum: createHash('sha256').update(indexSql).digest('hex') },
   { version: phase5Version, sql: phase5Sql, kind: 'phase5', checksum: createHash('sha256').update(phase5Sql).digest('hex') },
   { version: visualCatalogSeed, sql: seedSql, kind: 'seed', checksum: createHash('sha256').update(seedSql).digest('hex') }].sort((a, b) => a.version.localeCompare(b.version));
@@ -109,6 +112,9 @@ export async function migrate(connection, database) {
         if (!columns.length) await connection.query(file.sql);
         const problems = await inspectTable(connection, database, tables.find(t => t.name === 'users'));
         if (problems.length) throw new Error(problems.join('\n'));
+      } else if (file.kind === 'chatClear') {
+        const [columns] = await connection.query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME='conversations' AND COLUMN_NAME='cleared_low'", [database]);
+        if (!columns.length) await connection.query(file.sql);
       } else if (file.kind === 'claimProof') {
         const [[column]] = await connection.query("SELECT IS_NULLABLE AS nullable FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME='claims' AND COLUMN_NAME='proof_description'", [database]);
         if (column?.nullable === 'NO') await connection.query(file.sql);

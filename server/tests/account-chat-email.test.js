@@ -114,3 +114,15 @@ test('chat validates identity, cursors, text size and shares rate limits across 
     await assert.rejects(() => service.send({ id: '1' }, '1', { content: 'Hello', clientId }), e => e.status === 429);
   } finally { service.close(); }
 });
+
+test('deleting a conversation clears it for the caller only and notifies only the caller', async () => {
+  const calls = [], published = [];
+  const service = createChatService({ async clear(id, userId) { calls.push([id, userId]); return { clearedThrough: '42' }; } });
+  service.setPublisher((recipients, event, payload) => published.push([recipients, event, payload]));
+  try {
+    assert.deepEqual(await service.clear({ id: '7' }, '3'), { clearedThrough: '42' });
+    assert.deepEqual(calls, [['3', '7']]);
+    assert.deepEqual(published, [[['7'], 'conversation:updated', { id: '3' }]]);
+    await assert.rejects(() => service.clear({ id: '7' }, 'abc'), e => e.status === 400);
+  } finally { service.close(); }
+});
