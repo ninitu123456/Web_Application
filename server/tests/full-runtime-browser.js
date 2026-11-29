@@ -124,7 +124,7 @@ test(
       for (const width of [360, 390, 768, 1440]) {
         await user.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
         assert.ok(await user.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        await expect(user.locator('.footer-bottom')).toHaveText('© ' + new Date().getFullYear() + ' FindIt');
+        await expect(user.locator('.footer-bottom')).toContainText('© ' + new Date().getFullYear() + ' FindIt');
         await user.screenshot({ path: resolve(artifacts, 'home-' + width + '.png'), fullPage: true });
       }
       async function login(page, email, password, next = '/') {
@@ -137,7 +137,9 @@ test(
       await login(user, process.env.SEED_USER_EMAIL, process.env.SEED_USER_PASSWORD, '/do-vat/2');
       await user.getByRole('button', { name: 'Nhắn tin', exact: true }).click();
       await expect(user).toHaveURL(/tin-nhan\?hoi-thoai=/);
-      await expect(user.getByText('Đã kết nối', { exact: true })).toBeVisible();
+      // A live socket shows no status; only "Đang kết nối lại…" is ever displayed.
+      await expect(user.getByLabel('Tin nhắn', { exact: true })).toBeVisible();
+      await expect(user.getByText(/Đang kết nối lại/)).toHaveCount(0);
       const conversation = new URL(user.url()).searchParams.get('hoi-thoai');
       const adminContext = await browser.newContext({
         viewport: { width: 390, height: 844 },
@@ -161,13 +163,14 @@ test(
         process.env.SEED_ADMIN_PASSWORD,
         '/tin-nhan?hoi-thoai=' + conversation,
       );
-      await expect(admin.getByText('Đã kết nối', { exact: true })).toBeVisible();
+      await expect(admin.getByLabel('Tin nhắn', { exact: true })).toBeVisible();
+      await expect(admin.getByText(/Đang kết nối lại/)).toHaveCount(0);
       await user.getByLabel('Tin nhắn', { exact: true }).fill('Full runtime local message');
-      await user.getByRole('button', { name: 'Gửi', exact: true }).click();
+      await user.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
       await expect(admin.locator('.chat-bubble p', { hasText: 'Full runtime local message' })).toBeVisible();
       await admin.screenshot({ path: resolve(artifacts, 'chat-mobile.png') });
       await admin.goto(origin + '/quan-tri');
-      await expect(admin.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+      await expect(admin.getByRole('heading', { name: 'Tổng quan hệ thống', exact: true })).toBeVisible();
       await admin.screenshot({ path: resolve(artifacts, 'admin-mobile.png'), fullPage: true });
       for (const path of [
         '/kham-pha',

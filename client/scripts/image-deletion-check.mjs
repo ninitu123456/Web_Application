@@ -101,7 +101,7 @@ export async function imageDeletionCheck({
         )
       )[0].map((r) => Number(r.image_id));
     const savedButtons = () =>
-      page.getByRole("button", { name: "Xóa ảnh đã lưu", exact: true });
+      page.getByRole("button", { name: /^Xóa ảnh đã lưu \d+$/ });
     const confirm = async (double = false) => {
       const button = page
         .getByRole("dialog")
@@ -119,7 +119,7 @@ export async function imageDeletionCheck({
       const ids = await dbIds();
       await expect(savedButtons()).toHaveCount(ids.length);
       const visible = await page
-        .locator(".image-previews [data-image-id]")
+        .locator(".pf-photo-grid [data-image-id]")
         .evaluateAll((nodes) =>
           nodes.map((n) => Number(n.dataset.imageId)).sort((a, b) => a - b),
         );
@@ -174,24 +174,37 @@ export async function imageDeletionCheck({
       await route.fulfill({ response });
     });
     await page
-      .getByLabel("Thêm ảnh", { exact: true })
+      .locator('.pf-photos input[type="file"]')
       .setInputFiles(
         names.map((name) => ({ name, mimeType: "image/png", buffer: png })),
       );
-    await page
-      .getByRole("button", { name: "Lưu thay đổi →", exact: true })
-      .click();
+    // Edits are a wizard too: step through to "Lưu thay đổi", which uploads.
+    const final = page.getByRole("button", {
+      name: "Lưu thay đổi",
+      exact: true,
+    });
+    while (!(await final.isVisible()))
+      await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await final.click();
     await expect.poll(() => accepted).toBe(4);
     held[0].release();
     await expect(page.locator('[data-upload-status="saved"]')).toHaveCount(1);
-    await expect(savedButtons().first()).toBeDisabled();
-    await savedButtons()
-      .first()
-      .evaluate((node) => node.click());
+    // Uploads run from the review step; the photo step stays mounted but hidden.
+    const hiddenSaved = page
+      .getByRole("button", {
+        name: /^Xóa ảnh đã lưu \d+$/,
+        includeHidden: true,
+      })
+      .first();
+    await expect(hiddenSaved).toBeDisabled();
+    await hiddenSaved.evaluate((node) => node.click());
     assert.equal(deletes, 0, "Cannot delete while other uploads are in flight");
     for (const wait of held.slice(1)) wait.release();
     await expect(page.locator('[data-upload-status="saved"]')).toHaveCount(4);
     await expect(page.locator('[data-upload-status="failed"]')).toHaveCount(1);
+    // Back to the photo step to manage saved images.
+    while (!(await page.locator(".pf-photos").isVisible()))
+      await page.getByRole("button", { name: "Quay lại", exact: true }).click();
     await expect(savedButtons().first()).toBeEnabled();
     const failedKey = await page
       .locator('[data-upload-status="failed"]')
@@ -272,7 +285,7 @@ export async function imageDeletionCheck({
     await idle();
     assert.equal((await matchesDb()).length, 1);
     await page
-      .getByLabel("Thêm ảnh", { exact: true })
+      .locator('.pf-photos input[type="file"]')
       .setInputFiles([
         { name: "pending-local.png", mimeType: "image/png", buffer: png },
       ]);
@@ -300,12 +313,11 @@ export async function imageDeletionCheck({
       page.getByRole("button", { name: "Thử đồng bộ lại ảnh", exact: true }),
     ).toBeVisible();
     await expect(savedButtons().first()).toBeDisabled();
-    await expect(
-      page.getByRole("button", { name: "Lưu thay đổi →", exact: true }),
-    ).toBeDisabled();
+    // The wizard's main button (here "Tiếp tục") is locked while deletion is unknown.
+    await expect(page.locator(".pf-next")).toBeDisabled();
     await expect(
       page
-        .locator(".image-previews")
+        .locator(".pf-photo-grid")
         .getByText("Chưa xác định kết quả xóa", { exact: true }),
     ).toHaveCount(1);
     await expect(

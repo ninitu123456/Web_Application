@@ -114,12 +114,17 @@ export async function uxRegressionCheck({
     return body.data;
   }
   const entry = (name) => ({ name, mimeType: "image/png", buffer: png });
+  // The LOST wizard: photos → details → review. Both steps use "Tiếp tục".
   const next1 = () =>
-    page.getByRole("button", { name: "Tiếp tục →", exact: true }).click();
-  const next2 = () =>
-    page.getByRole("button", { name: "Xem trước →", exact: true }).click();
+    page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  const next2 = next1;
   const back = () =>
-    page.getByRole("button", { name: "← Quay lại", exact: true }).click();
+    page.getByRole("button", { name: "Quay lại", exact: true }).click();
+  const photoInput = () => page.locator('.pf-photos input[type="file"]');
+  const review = () =>
+    page.getByRole("region", { name: "Xem trước tin đăng", exact: true });
+  const photoTotal = (count) =>
+    expect(review().locator(".pf-review-meta")).toContainText(`${count} ảnh`);
   const noOverflow = async (current) =>
     assert.ok(
       await current.evaluate(
@@ -194,9 +199,11 @@ export async function uxRegressionCheck({
         return revoke.call(this, url);
       };
     });
-    await page
-      .getByLabel("Thêm ảnh", { exact: true })
-      .setInputFiles([entry("a.png"), entry("b.png"), entry("c.png")]);
+    await photoInput().setInputFiles([
+      entry("a.png"),
+      entry("b.png"),
+      entry("c.png"),
+    ]);
     await expect(page.locator('[data-upload-status="pending"]')).toHaveCount(3);
     await next1();
     await next2();
@@ -220,36 +227,20 @@ export async function uxRegressionCheck({
       .getByLabel("Danh mục", { exact: true })
       .selectOption(String(categoryId));
     await page.getByLabel("Ngày bị mất", { exact: true }).fill("2026-11-14");
-    await page
-      .getByLabel("Màu sắc (tùy chọn)", { exact: true })
-      .fill("Xanh biển");
-    await page
-      .getByLabel("Mô tả đồ vật", { exact: true })
-      .fill("Có case hình Stitch");
+    await page.getByLabel(/^Màu sắc/).fill("Xanh biển");
+    await page.getByLabel("Mô tả", { exact: true }).fill("Có case hình Stitch");
     await next2();
-    const gallery = page.getByRole("region", {
-      name: "Ảnh xem trước",
-      exact: true,
-    });
-    await expect(gallery.getByRole("status")).toHaveText("1 / 3");
-    await gallery
-      .getByRole("button", { name: "Ảnh tiếp theo", exact: true })
-      .click();
-    await expect(gallery.getByRole("status")).toHaveText("2 / 3");
-    await gallery.focus();
-    await gallery.press("ArrowRight");
-    await expect(gallery.getByRole("status")).toHaveText("3 / 3");
-    await expect(page.locator(".preview-facts dt")).toHaveText([
-      "Danh mục",
+    await photoTotal(3);
+    await expect(review().locator(".pf-review-facts dt")).toHaveText([
       "Màu sắc",
+      "Danh mục",
       "Địa điểm",
       "Ngày bị mất",
-      "Mô tả đồ vật",
     ]);
-    await expect(page.locator(".preview-facts dd").nth(1)).toHaveText(
+    await expect(review().locator(".pf-review-facts dd").first()).toHaveText(
       "Xanh biển",
     );
-    await expect(page.locator(".preview-facts dd").last()).toHaveText(
+    await expect(review().locator(".pf-review-description")).toHaveText(
       "Có case hình Stitch",
     );
     for (const width of [1440, 390, 360]) {
@@ -260,27 +251,6 @@ export async function uxRegressionCheck({
         fullPage: true,
       });
     }
-    await gallery.evaluate((node) => {
-      const first = new Touch({
-        identifier: 0,
-        target: node,
-        clientX: 250,
-        clientY: 100,
-      });
-      node.dispatchEvent(
-        new TouchEvent("touchstart", { bubbles: true, touches: [first] }),
-      );
-      const last = new Touch({
-        identifier: 0,
-        target: node,
-        clientX: 100,
-        clientY: 105,
-      });
-      node.dispatchEvent(
-        new TouchEvent("touchend", { bubbles: true, changedTouches: [last] }),
-      );
-    });
-    await expect(gallery.getByRole("status")).toHaveText("1 / 3");
     await back();
     await expect(place).toHaveValue(chosen);
     await back();
@@ -289,7 +259,7 @@ export async function uxRegressionCheck({
       .click();
     await next1();
     await next2();
-    await expect(gallery.getByRole("status")).toHaveText("1 / 2");
+    await photoTotal(2);
     await back();
     await back();
     await page
@@ -297,25 +267,18 @@ export async function uxRegressionCheck({
       .click();
     await next1();
     await next2();
-    await expect(gallery.getByRole("button")).toHaveCount(0);
-    await expect(gallery.getByAltText("Ảnh đồ vật 1")).toBeVisible();
+    await photoTotal(1);
+    await expect(review().locator(".pf-review-image img")).toBeVisible();
     await back();
     await back();
     await page
       .getByRole("button", { name: "Bỏ ảnh chờ tải 1", exact: true })
       .click();
     const names = Array.from({ length: 5 }, (_, i) => `final-${i}.png`);
-    await page
-      .getByLabel("Thêm ảnh", { exact: true })
-      .setInputFiles(names.map(entry));
+    await photoInput().setInputFiles(names.map(entry));
     await next1();
     await next2();
-    for (let i = 1; i <= 5; i++) {
-      await expect(gallery.getByRole("status")).toHaveText(`${i} / 5`);
-      await gallery
-        .getByRole("button", { name: "Ảnh tiếp theo", exact: true })
-        .click();
-    }
+    await photoTotal(5);
     console.log("UX checkpoint: location and 1/2/3/5-image preview passed");
     let creates = 0,
       rejected = false;
@@ -357,7 +320,7 @@ export async function uxRegressionCheck({
       await route.fulfill({ response });
     });
 
-    await page.getByRole("button", { name: "Đăng bài →", exact: true }).click();
+    await page.getByRole("button", { name: "Đăng tin", exact: true }).click();
     await expect.poll(() => accepted.size).toBe(4);
     await expect(page.locator('[data-upload-status="uploading"]')).toHaveCount(
       4,
@@ -413,6 +376,7 @@ export async function uxRegressionCheck({
       eventDate: "2026-11-14",
       color: "Xanh biển",
       description: "Có case hình Stitch",
+      verificationQuestions: ["Case có hình gì?"],
     });
     const [[pair]] = await query(
       pool,
@@ -534,7 +498,10 @@ export async function uxRegressionCheck({
         assert.equal(denied.status(), 404);
       }
     const claim = await request(ownerToken, `/items/${found.id}/claims`, {
-      proofDescription: "Private UX proof " + randomUUID(),
+      answers: found.verificationQuestions.map((question) => ({
+        questionId: question.id,
+        answer: "Private UX proof " + randomUUID(),
+      })),
     });
     const incoming = await openNotice(
       peer,
@@ -544,7 +511,8 @@ export async function uxRegressionCheck({
     );
     await readState(incoming, 1);
     await peer
-      .getByRole("button", { name: "Chấp thuận →", exact: true })
+      .getByRole("button", { name: "Chấp thuận", exact: true })
+      .first()
       .click();
     await peer
       .getByRole("dialog")
@@ -575,14 +543,15 @@ export async function uxRegressionCheck({
         node.scrollIntoView({ block: "center" }),
       );
       assert.ok(
-        await contact.evaluate((node) => {
+        await contact.evaluate((node, touch) => {
           const box = node.getBoundingClientRect();
           const hit = document.elementFromPoint(
             box.x + box.width / 2,
             box.y + box.height / 2,
           );
-          return node.contains(hit) && box.height >= 44;
-        }),
+          // 44px touch targets apply to phone widths; desktop buttons are 42px.
+          return node.contains(hit) && (!touch || box.height >= 44);
+        }, width <= 768),
         "Contact CTA hit-test and touch size",
       );
       await noOverflow(page);

@@ -178,10 +178,12 @@ export async function visibilityBrowserCheck({
     const logs = adminPage.locator(".adm-logs");
     await expect(logs).toContainText("gỡ khỏi công khai bài");
     await expect(logs).toContainText("khôi phục hiển thị bài");
-    for (const toggle of await logs
-      .getByRole("button", { name: "Xem chi tiết", exact: true })
-      .all())
-      await toggle.click();
+    // An opened row's button becomes "Ẩn chi tiết", so always open the first closed one.
+    const closedRows = logs.getByRole("button", {
+      name: "Xem chi tiết",
+      exact: true,
+    });
+    while (await closedRows.count()) await closedRows.first().click();
     await expect(logs).toContainText("Gỡ nội dung kiểm thử vi phạm");
     await adminPage.screenshot({
       path: resolve(artifacts, "mobile-admin-visibility-history.png"),
