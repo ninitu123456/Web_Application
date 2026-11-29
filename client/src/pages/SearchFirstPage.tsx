@@ -42,7 +42,7 @@ export function SearchFirstPage() {
           <Icon name="search" width="30" height="30" />
         </span>
         <div>
-          <small>BƯỚC 0 · TÌM TRƯỚC KHI ĐĂNG</small>
+          <small>TÌM TRƯỚC KHI ĐĂNG</small>
           <h1>Có thể ai đó đã nhặt được đồ của bạn</h1>
           <p>
             Mô tả món đồ, FindIt tìm trong các tin{" "}

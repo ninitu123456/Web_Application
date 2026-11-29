@@ -38,6 +38,7 @@ import {
   useMutation,
 } from "./shared";
 import { RecusalNotice, useRecusal } from "./ItemsPage";
+import { ClaimAnswers } from "../Claims";
 
 const SORTS = [
   ["newest", "Mới nhất"],
@@ -372,7 +373,7 @@ function ClaimComparison({ claim }: { claim: AdminClaim }) {
         </section>
         <section className="admin-private-proof">
           <h3>
-            <Icon name="shield" /> Bằng chứng sở hữu
+            <Icon name="shield" /> Câu trả lời xác minh
           </h3>
           <span className="badge">Thông tin riêng tư</span>
           {evidence.error ? (
@@ -381,19 +382,7 @@ function ClaimComparison({ claim }: { claim: AdminClaim }) {
               retry={() => setAttempt((old) => old + 1)}
             />
           ) : evidence.data ? (
-            <>
-              {evidence.data.answers && evidence.data.answers.length > 0 && (
-                <dl className="claim-answers">
-                  {evidence.data.answers.map((answer) => (
-                    <div key={answer.questionId}>
-                      <dt>{answer.question}</dt>
-                      <dd>{answer.answer}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <p className="proof pre-wrap">{evidence.data.proofDescription}</p>
-            </>
+            <ClaimAnswers claim={evidence.data} />
           ) : (
             <Loading />
           )}

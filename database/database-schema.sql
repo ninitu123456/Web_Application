@@ -515,3 +515,5 @@ CREATE TABLE `claim_handovers` (
   CONSTRAINT `fk_handover_proposer` FOREIGN KEY (`proposed_by`) REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `fk_handover_disputer` FOREIGN KEY (`disputed_by`) REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+ALTER TABLE `claims` MODIFY COLUMN `proof_description` TEXT NULL;

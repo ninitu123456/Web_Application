@@ -80,12 +80,14 @@ beforeEach(() => {
       data: { visual: [suggestion], information: [], totalUnique: 1 },
     },
   };
-  mocks.resource.mockImplementation((path: string) =>
-    path === "/items/5"
-      ? { loading: false, data: { success: true, data: current } }
-      : path.endsWith("/suggestions")
-        ? panel
-        : { loading: false, data: { success: true, data: [] } },
+  mocks.resource.mockImplementation((path: string | null) =>
+    path === null
+      ? { loading: false }
+      : path === "/items/5"
+        ? { loading: false, data: { success: true, data: current } }
+        : path.endsWith("/suggestions")
+          ? panel
+          : { loading: false, data: { success: true, data: [] } },
   );
 });
 afterEach(() => {
@@ -131,7 +133,7 @@ describe("redesigned item detail with AI integration", () => {
     expect(html).not.toContain("0.974");
     expect(html).toContain('href="/do-vat/6"');
     expect(html).toContain('href="/kham-pha?type=LOST"');
-    expect(html).toContain("Gợi ý cho bạn");
+    expect(html).toContain("Gợi ý từ AI");
     expect(mocks.resource).toHaveBeenCalledWith(
       "/items/5/suggestions",
       { page: 1, limit: 6, visual: "true" },
@@ -182,7 +184,7 @@ describe("redesigned item detail with AI integration", () => {
           ? 'role="status"'
           : state === "error"
             ? "Thử tải lại"
-            : "Chưa có gợi ý hình ảnh phù hợp",
+            : "Chưa có gợi ý đồ vật phù hợp",
       );
     },
   );
@@ -196,7 +198,7 @@ describe("owner-only suggestions UX", () => {
         ? { id: 9, fullName: "Other", email: "other@example.test", role }
         : null;
       const html = render();
-      expect(html).not.toContain("Gợi ý cho bạn");
+      expect(html).not.toContain("Gợi ý từ AI");
       expect(html).not.toContain("Đăng nhập để xem gợi ý");
       expect(
         mocks.resource.mock.calls.some(([path]) =>
@@ -217,7 +219,7 @@ it.each(["LOST", "FOUND"] as const)(
         ? { id: 9, fullName: "Other", email: "other@example.test", role }
         : null;
       const html = render();
-      expect(html).not.toContain("Gợi ý cho bạn");
+      expect(html).not.toContain("Gợi ý từ AI");
       expect(
         mocks.resource.mock.calls.some(([path]) =>
           String(path).endsWith("/suggestions"),
@@ -226,3 +228,59 @@ it.each(["LOST", "FOUND"] as const)(
     }
   },
 );
+
+describe("post detail redesign", () => {
+  const withStats = (stats: Record<string, number>) =>
+    mocks.resource.mockImplementation((path: string | null) =>
+      path === null
+        ? { loading: false }
+        : path === "/items/5"
+          ? { loading: false, data: { success: true, data: current } }
+          : path.endsWith("/stats")
+            ? { loading: false, data: { success: true, data: stats } }
+            : path.endsWith("/suggestions")
+              ? panel
+              : { loading: false, data: { success: true, data: [] } },
+    );
+  it("shows the owner's LOST stats from the API and the close action, without a duplicate posting date", () => {
+    withStats({ views: 12, saves: 3, claims: 0, pendingClaims: 0 });
+    const html = render();
+    expect(html).toContain("Tin của bạn");
+    expect(html).toContain("Đăng 07/11/2026");
+    expect(html).toContain(">12<");
+    expect(html).toContain("gợi ý AI");
+    expect(html).toContain("Đã tìm thấy");
+    expect(html).not.toContain("Ngày đăng");
+    expect(html).not.toContain("kết quả phù hợp từ các nguồn gợi ý");
+    expect(html).toContain('href="/bai-dang-cua-toi"');
+  });
+  it("opens the FOUND owner page on received requests when one is pending", () => {
+    current = { ...item, type: "FOUND", status: "CLAIM_PENDING" };
+    withStats({ views: 0, saves: 0, claims: 1, pendingClaims: 1 });
+    const html = render();
+    expect(html).toContain("Xem yêu cầu (1)");
+    expect(html).toContain("chờ bạn duyệt");
+    expect(html).toMatch(/aria-selected="true"[^>]*>.*?Yêu cầu nhận được/);
+    expect(html).toContain("Xác minh");
+    expect(html).not.toContain("Yêu cầu #");
+  });
+  it("shows the claim call-to-action with the question count and the how-to card for visitors", () => {
+    current = {
+      ...item,
+      type: "FOUND",
+      verificationQuestions: [
+        { id: 1, position: 1, question: "Bên trong có gì?" },
+        { id: 2, position: 2, question: "Móc khóa hình gì?" },
+      ],
+      owner: { id: 7, fullName: "Bùi Gia Huy", returnedCount: 0 },
+    };
+    mocks.user = { ...mocks.user!, id: 9 };
+    const html = render();
+    expect(html).toContain("Trả lời 2 câu hỏi xác minh của người nhặt");
+    expect(html).toContain("Nhận lại đồ như thế nào?");
+    expect(html).toContain("Bùi Gia Huy");
+    expect(html).toContain('id="contact-action"');
+    expect(html).not.toContain("Nhắn tin hỏi thêm");
+    expect(html).not.toContain("Chờ yêu cầu nhận lại");
+  });
+});

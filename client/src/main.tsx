@@ -49,6 +49,7 @@ import "./v3.css";
 import "./mobile.css";
 import "./handover.css";
 import "./account.css";
+import "./post-claim.css";
 // The home page bundles GSAP; load it on demand so other pages stay light.
 const HomePage = lazy(() =>
   import("./pages/HomePage").then((module) => ({ default: module.HomePage })),

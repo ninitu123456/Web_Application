@@ -1,11 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { VisualSuggestions } from "./VisualSuggestions";
+import { matchPercent, VisualSuggestions } from "./VisualSuggestions";
 import type { Suggestion } from "../lib/types";
 const resource = vi.hoisted(() => vi.fn());
 vi.mock("../lib/hooks", () => ({ useResource: resource }));
 vi.mock("../lib/api", () => ({
+  api: vi.fn(),
   invalidate: vi.fn(),
   errorText: () => "Không thể tải nội dung.",
 }));
@@ -47,17 +48,49 @@ const ready = () =>
   });
 describe("unified suggestions", () => {
   beforeEach(() => resource.mockReset());
-  it("uses one section and shared ItemCard with both reasons, no raw cosine/probability", () => {
+  it("renders one row per suggestion with both sources, reasons and a rounded score, no raw cosine", () => {
     ready();
     const html = render();
-    expect(html).toContain("Gợi ý cho bạn");
+    expect(html).toContain("Gợi ý từ AI");
     expect(html).toContain("Giống về hình ảnh");
     expect(html).toContain("Trùng thông tin");
     expect(html).toContain("Rất giống");
-    expect(html.match(/class="item-card"/g)).toHaveLength(1);
-    expect(html).toContain("Gợi ý không phải là xác nhận quyền sở hữu.");
-    expect(html).not.toMatch(/cosine|0.867|%/i);
+    expect(html.match(/class="ai-row[ "]/g)).toHaveLength(1);
+    expect(html).toContain("không phải xác nhận quyền sở hữu");
+    expect(html).toContain("80%");
+    expect(html).toContain("Cùng danh mục");
+    expect(html).not.toMatch(/cosine|0.867/i);
+    expect(html).not.toContain("kết quả phù hợp từ các nguồn gợi ý");
     expect(html).toContain("/do-vat/11");
+    expect(html).toContain("Nhắn người nhặt");
+  });
+  it("rounds the information score to a whole percent", () => {
+    expect(matchPercent(83.64)).toBe(84);
+    expect(matchPercent(83.4)).toBe(83);
+    expect(matchPercent(100.2)).toBe(100);
+  });
+  it("shows the similarity band instead of a number when only the image matched", () => {
+    resource.mockReturnValue({
+      loading: false,
+      data: {
+        visualState: "ready",
+        data: {
+          visual: [
+            {
+              ...entry,
+              reasons: ["IMAGE"],
+              informationScore: undefined,
+              informationReasons: undefined,
+            },
+          ],
+          information: [],
+          totalUnique: 1,
+        },
+      },
+    });
+    const html = render();
+    expect(html).toContain("Rất giống");
+    expect(html).not.toMatch(/\d+%/);
   });
   it("labels synthetic previews explicitly and keeps normal renders free of fixture labels", () => {
     ready();
@@ -116,7 +149,7 @@ describe("unified suggestions", () => {
         data: { visual: [], information: [], totalUnique: 0 },
       },
     });
-    expect(render()).toContain("Chưa có gợi ý hình ảnh phù hợp");
     expect(render()).toContain("Chưa có gợi ý đồ vật phù hợp");
+    expect(render()).not.toMatch(/\d+%/);
   });
 });

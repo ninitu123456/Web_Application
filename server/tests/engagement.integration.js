@@ -61,6 +61,8 @@ test('Phase 2 integration: verification questions, saved items, views, stats, co
       const lost = await request(http, '/api/items', { method: 'POST', token: owner.token, body: itemBody('LOST', { verificationQuestions: ['Màu gì?'] }) });
       assert.equal(lost.status, 400);
       assert.equal((await request(http, '/api/items', { method: 'POST', token: owner.token, body: itemBody('FOUND', { verificationQuestions: ['a', 'b', 'c', 'd'] }) })).status, 400);
+      assert.equal((await request(http, '/api/items', { method: 'POST', token: owner.token, body: itemBody('FOUND') })).status, 400, 'FOUND requires questions');
+      assert.equal((await request(http, '/api/items', { method: 'POST', token: owner.token, body: itemBody('FOUND', { verificationQuestions: [] }) })).status, 400, 'FOUND requires at least one question');
       const found = await request(http, '/api/items', { method: 'POST', token: owner.token, body: itemBody('FOUND', { verificationQuestions: ['Bên trong có gì?', ' Màu dây kéo? '] }) });
       assert.equal(found.status, 201);
       foundId = found.json.data.id;
@@ -79,11 +81,17 @@ test('Phase 2 integration: verification questions, saved items, views, stats, co
       assert.equal((await request(http, path, { method: 'POST', token: claimant.token, body: { proofDescription: 'Ví của tôi' } })).status, 400);
       const secret = `answer-${randomBytes(8).toString('hex')}`;
       const answers = [{ questionId: questionIds[0], answer: secret }, { questionId: questionIds[1], answer: 'Đỏ' }];
-      const created = await request(http, path, { method: 'POST', token: claimant.token, body: { proofDescription: 'Ví của tôi', answers } });
+      const created = await request(http, path, { method: 'POST', token: claimant.token, body: { answers } });
       assert.equal(created.status, 201);
+      assert.equal(created.json.data.proofDescription, null);
+      const [[stored]] = await pool.query('SELECT proof_description FROM claims WHERE claim_id=?', [created.json.data.id]);
+      assert.equal(stored.proof_description, null);
       claimId = created.json.data.id;
       const ownerView = await request(http, path, { token: owner.token });
       assert.equal(ownerView.json.data[0].answers[0].answer, secret);
+      assert.deepEqual(ownerView.json.data[0].answers.map((row) => row.questionId), questionIds);
+      const mine = await request(http, '/api/claims/mine', { token: claimant.token });
+      assert.equal(mine.json.data[0].answers[0].answer, secret);
       assert.equal(JSON.stringify((await request(http, `/api/items/${foundId}`)).json).includes(secret), false);
       assert.equal((await request(http, `/api/items/${foundId}`, { method: 'PATCH', token: owner.token, body: { verificationQuestions: [] } })).status, 400, 'item is no longer OPEN');
     });

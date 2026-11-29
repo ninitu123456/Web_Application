@@ -8,6 +8,14 @@ import { bumpAiVisualCatalogRevision } from '../ai-visual/catalog-revision.js';
 import { hiddenItemSql } from '../utils/item-visibility.js';
 
 const claimColumns = 'c.claim_id, c.claimant_id, c.item_id, c.proof_description, c.status, c.submitted_at, c.reviewed_at, c.completed_at';
+// Attach each claim's answers in question order. Callers only use this for
+// rows the viewer may already see in full (claimant, item owner or admin).
+async function attachAnswers(run, rows) {
+  if (!rows.length) return rows;
+  const [answers] = await run(`SELECT a.claim_id, a.question_id, q.position, q.question, a.answer FROM claim_answers a JOIN item_verification_questions q ON q.question_id=a.question_id WHERE a.claim_id IN (${rows.map(() => '?').join(',')}) ORDER BY q.position`, rows.map((row) => row.claim_id));
+  for (const row of rows) row.answers = answers.filter((answer) => String(answer.claim_id) === String(row.claim_id));
+  return rows;
+}
 export function createClaimRepository(pool) {
   return {
     listMine(claimantId, options) {
@@ -15,6 +23,7 @@ export function createClaimRepository(pool) {
         const run = (sql, values = []) => connection.query({ sql, timeout: databaseTimeout }, values);
         const [[count]] = await run('SELECT COUNT(*) AS total FROM claims c WHERE c.claimant_id=?', [claimantId]);
         const [rows] = await run(`SELECT ${claimColumns}, i.title AS item_title, i.type AS item_type, i.status AS item_status, ${hiddenItemSql()} AS item_is_hidden, i.event_date AS item_event_date, cat.name AS category_name, loc.name AS location_name, i.user_id AS owner_id, owner.full_name AS owner_name, (SELECT im.image_url FROM item_images im WHERE im.item_id=i.item_id ORDER BY im.image_id LIMIT 1) AS item_image_url FROM claims c JOIN items i ON i.item_id=c.item_id JOIN users owner ON owner.user_id=i.user_id JOIN categories cat ON cat.category_id=i.category_id JOIN locations loc ON loc.location_id=i.location_id WHERE c.claimant_id = ? ORDER BY c.submitted_at DESC, c.claim_id DESC LIMIT ? OFFSET ?`, [claimantId, options.limit, (options.page - 1) * options.limit]);
+        await attachAnswers(run, rows);
         return { rows, total: count.total };
       });
     },
@@ -52,10 +61,7 @@ export function createClaimRepository(pool) {
           async listForItem(options) {
             const [[count]] = await run('SELECT COUNT(*) AS total FROM claims WHERE item_id=?', [itemId]);
             const [rows] = await run(`SELECT ${claimColumns}, u.full_name AS claimant_name FROM claims c JOIN users u ON u.user_id=c.claimant_id WHERE c.item_id = ? ORDER BY c.submitted_at DESC, c.claim_id DESC LIMIT ? OFFSET ?`, [itemId, options.limit, (options.page - 1) * options.limit]);
-            if (rows.length) {
-              const [answers] = await run(`SELECT a.claim_id, a.question_id, q.position, q.question, a.answer FROM claim_answers a JOIN item_verification_questions q ON q.question_id=a.question_id WHERE a.claim_id IN (${rows.map(() => '?').join(',')}) ORDER BY q.position`, rows.map((row) => row.claim_id));
-              for (const row of rows) row.answers = answers.filter((answer) => String(answer.claim_id) === String(row.claim_id));
-            }
+            await attachAnswers(run, rows);
             return { rows, total: count.total };
           },
           async questions() {

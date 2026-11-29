@@ -65,13 +65,14 @@ test('real MySQL: fresh setup, constraints, reruns, recovery and conflict protec
       for (const table of [...featureTables].reverse()) await connection.query(`DROP TABLE ${quote(table.name)}`);
       await connection.query('ALTER TABLE users DROP COLUMN session_version');
       await connection.query(`DELETE FROM _schema_migrations WHERE version IN (${featureVersions.map(() => '?').join(',')})`, featureVersions);
-      assert.equal(Number((await connection.query('SELECT COUNT(*) AS n FROM _schema_migrations'))[0][0].n), 25);
+      // 026 (claims.proof_description NULL) stays applied: it is not a feature table.
+      assert.equal(Number((await connection.query('SELECT COUNT(*) AS n FROM _schema_migrations'))[0][0].n), 26);
       assert.equal(await migrate(connection, ownedName), featureVersions.length, 'AI predecessor acquires only feature migrations');
       const visualNames = new Set(tables.slice(11).map(table => table.name));
       const visualVersions = files.filter(file => visualNames.has(file.table?.name) || file.kind === 'seed').map(file => file.version);
       for (const table of tables.slice(11).reverse()) await connection.query(`DROP TABLE ${quote(table.name)}`);
       await connection.query(`DELETE FROM _schema_migrations WHERE version IN (${visualVersions.map(() => '?').join(',')})`, visualVersions);
-      assert.equal(Number((await connection.query('SELECT COUNT(*) AS n FROM _schema_migrations'))[0][0].n), 24);
+      assert.equal(Number((await connection.query('SELECT COUNT(*) AS n FROM _schema_migrations'))[0][0].n), 25);
       assert.equal(await migrate(connection, ownedName), 12, 'UI predecessor acquires only AI migrations');
       await verifyMigrations(connection, ownedName);
       await verifySeed(connection, ownedName, credentials);
@@ -206,7 +207,7 @@ test('real MySQL: fresh setup, constraints, reruns, recovery and conflict protec
       for (const name of ['claim_handovers', 'contact_messages', 'item_views', 'saved_items', 'claim_answers', 'item_verification_questions', 'messages', 'conversations', 'email_outbox', 'password_reset_tokens']) await connection.query(`DROP TABLE ${quote(name)}`);
       await connection.query('ALTER TABLE users DROP COLUMN session_version');
       await connection.execute("UPDATE _schema_migrations SET status='running', applied_at=NULL WHERE version='012_item_search_indexes.sql'");
-      assert.equal(await migrate(connection, ownedName), 25);
+      assert.equal(await migrate(connection, ownedName), 26);
       await connection.execute('UPDATE _schema_migrations SET checksum=REPEAT(\'0\',64) WHERE version=?', [last.version]);
       await assert.rejects(() => migrate(connection, ownedName), /history\/checksum/);
       await connection.execute('UPDATE _schema_migrations SET checksum=? WHERE version=?', [last.checksum, last.version]);

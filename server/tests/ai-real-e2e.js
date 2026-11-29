@@ -127,7 +127,8 @@ test('real CLIP: upload -> jobs -> embeddings -> matching -> owner API -> browse
         const token = entry.type === 'LOST' ? ownerToken : finderToken;
         const result = await request(http, '/api/items', { method: 'POST', token, body: {
           title: 'CLIP evaluation ' + entry.id, description: 'Non-sensitive isolated evaluation image', type: entry.type,
-          categoryId: Number(category.id), locationId: Number(location.id), eventDate: '2026-11-09'
+          categoryId: Number(category.id), locationId: Number(location.id), eventDate: '2026-11-09',
+          ...(entry.type === 'FOUND' ? { verificationQuestions: ['Có dấu hiệu riêng nào không?'] } : {})
         } });
         assert.equal(result.status, 201, result.json.message); entry.itemId = result.json.data.id; corpusByItem.set(Number(entry.itemId), entry);
         if (index === 0) await browser.upload(entry.itemId, entry.images);
