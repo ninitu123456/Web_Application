@@ -14,7 +14,8 @@ export interface ConversationThread {
   };
   /** OWNER/CLAIMANT for Claims; OWNER/FINDER for an item mentioned in chat. */
   role: "OWNER" | "CLAIMANT" | "FINDER";
-  claim: { id: number; status: ClaimStatus } | null;
+  /** reviewedAt: when the owner approved; places the handover in the chat timeline. */
+  claim: { id: number; status: ClaimStatus; reviewedAt?: string | null } | null;
   handover: Handover | null;
 }
 export interface ConversationContext {
@@ -104,4 +105,33 @@ export function handoverMessage(
     default:
       return "";
   }
+}
+
+/**
+ * Where the handover card sits in the chat timeline: at the latest
+ * confirmation (handed over / received), otherwise at the approval. Proposing
+ * or accepting an appointment does not move it to the bottom.
+ */
+export function handoverAnchor(thread: ConversationThread): string | null {
+  const stamps = [
+    thread.handover?.ownerConfirmedAt,
+    thread.handover?.claimantConfirmedAt,
+  ].filter((value): value is string => Boolean(value));
+  if (stamps.length)
+    return stamps.reduce((latest, value) =>
+      Date.parse(value) > Date.parse(latest) ? value : latest,
+    );
+  return thread.claim?.reviewedAt ?? null;
+}
+/** Index of the first message after the anchor; the card renders before it. */
+export function handoverSlot(
+  messages: { createdAt: string }[],
+  anchor: string | null,
+): number {
+  if (!anchor) return 0;
+  const time = Date.parse(anchor);
+  const index = messages.findIndex(
+    (message) => Date.parse(message.createdAt) > time,
+  );
+  return index === -1 ? messages.length : index;
 }

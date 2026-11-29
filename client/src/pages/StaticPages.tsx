@@ -107,11 +107,13 @@ export function ContactPage() {
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Signed-in senders always use their account name and email.
   useEffect(() => {
     if (!user) return;
-    setName((value) => value || user.fullName);
-    setEmail((value) => value || user.email);
+    setName(user.fullName);
+    setEmail(user.email);
   }, [user]);
+  const locked = Boolean(user);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -181,6 +183,8 @@ export function ContactPage() {
           <Input
             label="Họ và tên *"
             value={name}
+            readOnly={locked}
+            hint={locked ? "Lấy từ tài khoản của bạn" : undefined}
             onChange={(e) => setName(e.target.value)}
             error={errors.name}
           />
@@ -188,6 +192,8 @@ export function ContactPage() {
             label="Email *"
             type="email"
             value={email}
+            readOnly={locked}
+            hint={locked ? "Lấy từ tài khoản của bạn" : undefined}
             onChange={(e) => setEmail(e.target.value)}
             error={errors.email}
           />
@@ -232,7 +238,6 @@ export function ContactPage() {
         <button className="button primary" type="submit" disabled={busy}>
           <Icon name="send" /> {busy ? "Đang gửi…" : "Gửi tin nhắn"}
         </button>
-        <p className="fine">Tin nhắn được lưu vào hộp thư hỗ trợ của FindIt.</p>
       </form>
     </section>
   );

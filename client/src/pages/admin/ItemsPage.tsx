@@ -451,7 +451,7 @@ export function AdminItemDetailPage() {
               </div>
               <button
                 type="button"
-                className={`adm-outline ${hidden ? "primary" : "warn"}`}
+                className={`adm-outline ${hidden ? "restore" : "warn"}`}
                 disabled={blocked}
                 onClick={() =>
                   setVisibilityTarget(hidden ? "PUBLIC" : "HIDDEN")

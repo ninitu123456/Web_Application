@@ -2040,3 +2040,42 @@ dialog.claim-modal {
     transition: none;
   }
 }
+
+/* ================================================================
+ * Polish fixes
+ * ================================================================ */
+/* Explore search: the bar is the frame; the inner field stays borderless
+   (v3.css ".field input" re-added a border and the button sat lower). */
+.search-bar {
+  align-items: center;
+}
+.search-bar .field {
+  gap: 2px;
+}
+.search-bar .field input,
+.search-bar .field input:focus {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.search-bar .field .error-text {
+  font-size: 12px;
+}
+.search-bar .button {
+  align-self: stretch;
+  min-height: 52px;
+  padding: 0 24px;
+}
+/* Contact form: account name/email are shown but cannot be edited. */
+.contact-form input[readonly] {
+  background: #f4f6fb;
+  color: #5b6b8c;
+  cursor: default;
+}
+.contact-form input[readonly]:focus {
+  border-color: var(--line-strong);
+  box-shadow: none;
+}

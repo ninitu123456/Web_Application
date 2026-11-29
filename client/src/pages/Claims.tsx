@@ -852,7 +852,7 @@ export function MyClaimsPage() {
             {
               key: "gui-den-toi",
               label: "Gửi đến tôi",
-              count: stats?.incomingPendingClaims,
+              count: stats?.incomingClaims ?? stats?.incomingPendingClaims,
               alert: Boolean(stats?.incomingPendingClaims),
             },
           ]}

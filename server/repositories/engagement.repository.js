@@ -61,14 +61,16 @@ export function createEngagementRepository(pool) {
       const [[claims]] = await execute(`SELECT COUNT(*) AS sent, COALESCE(SUM(status = 'PENDING'), 0) AS pending,
         COALESCE(SUM(status = 'APPROVED'), 0) AS approved, COALESCE(SUM(status = 'COMPLETED'), 0) AS completed
         FROM claims WHERE claimant_id = ?`, [userId]);
-      const [[incoming]] = await execute("SELECT COUNT(*) AS pending FROM claims c JOIN items i ON i.item_id = c.item_id WHERE i.user_id = ? AND c.status = 'PENDING'", [userId]);
+      const [[incoming]] = await execute("SELECT COUNT(*) AS total, COALESCE(SUM(c.status = 'PENDING'), 0) AS pending FROM claims c JOIN items i ON i.item_id = c.item_id WHERE i.user_id = ?", [userId]);
       const [[views]] = await execute('SELECT COUNT(*) AS total FROM item_views v JOIN items i ON i.item_id = v.item_id WHERE i.user_id = ?', [userId]);
       const [[saved]] = await execute(`SELECT COUNT(*) AS total FROM saved_items s JOIN items i ON i.item_id = s.item_id WHERE s.user_id = ? AND ${hiddenItemSql()} = 0`, [userId]);
       return { posts, claims, incoming, views, saved };
     },
+    // Signed-in senders are stored with their account name and email, not
+    // whatever the form sent; guests keep the values they typed.
     async createContact(userId, input) {
-      const [result] = await execute('INSERT INTO contact_messages (user_id, full_name, email, topic, body, item_url, status, created_at) VALUES (?, ?, ?, ?, ?, ?, \'NEW\', UTC_TIMESTAMP())',
-        [userId ?? null, input.fullName, input.email, input.topic, input.body, input.itemUrl ?? null]);
+      const [result] = await execute('INSERT INTO contact_messages (user_id, full_name, email, topic, body, item_url, status, created_at) VALUES (?, COALESCE((SELECT u.full_name FROM users u WHERE u.user_id = ?), ?), COALESCE((SELECT u.email FROM users u WHERE u.user_id = ?), ?), ?, ?, ?, \'NEW\', UTC_TIMESTAMP())',
+        [userId ?? null, userId ?? null, input.fullName, userId ?? null, input.email, input.topic, input.body, input.itemUrl ?? null]);
       const [[row]] = await execute('SELECT * FROM contact_messages WHERE contact_id = ?', [result.insertId]);
       return row;
     },

@@ -1671,18 +1671,29 @@
   border-color: #f8c98f;
   color: var(--warn);
 }
-.adm-outline.primary {
+/* Not ".primary": that global class paints a blue gradient behind blue text. */
+.adm-outline.restore {
+  background: #fff;
   border-color: #bcd2f7;
   color: var(--primary);
+  box-shadow: none;
+}
+.adm-outline.restore:hover:not(:disabled) {
+  background: var(--primary-soft);
 }
 .adm-solid-danger {
   border: 0;
   background: #d92d20;
   color: #fff;
 }
+/* Readable "unavailable" state instead of a washed-out colour. */
 .adm-outline:disabled,
 .adm-solid-danger:disabled {
-  opacity: 0.45;
+  border: 1px solid #dfe5ef;
+  background: #f3f5f9;
+  color: #6b7891;
+  box-shadow: none;
+  opacity: 1;
   cursor: not-allowed;
 }
 
