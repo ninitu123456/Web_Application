@@ -890,70 +890,6 @@ dialog .modal-inner > .section-heading .icon-button {
   background: #faeeee;
   color: #9c3636;
 }
-.admin-layout {
-  display: grid;
-  grid-template-columns: 185px minmax(0, 1fr);
-  gap: 30px;
-  padding-top: 35px;
-}
-.admin-sidebar {
-  border-right: 1px solid var(--line);
-  padding: 16px 20px 20px 0;
-  align-self: start;
-  position: sticky;
-  top: 25px;
-}
-.admin-sidebar .eyebrow {
-  font-size: 12px;
-}
-.admin-sidebar nav {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.admin-sidebar nav a {
-  padding: 12px 14px;
-  font-size: 14px;
-  border-radius: 14px;
-  color: var(--muted);
-}
-.admin-sidebar nav a:hover {
-  background: var(--surface);
-}
-.admin-sidebar nav a.active {
-  background: var(--ink);
-  color: white;
-}
-.admin-content {
-  min-width: 0;
-}
-.admin-content h1 {
-  font-size: 32px;
-  overflow-wrap: anywhere;
-}
-.admin-content h2 {
-  font-size: 20px;
-}
-.admin-content > .panel > p,
-.admin-content .notice {
-  font-size: 15px;
-}
-.admin-section {
-  margin-top: 28px;
-}
-.admin-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 16px;
-  margin-bottom: 16px;
-}
-.admin-filters .field label {
-  font-size: 13px;
-}
-.admin-filters .field input,
-.admin-filters .field select {
-  font-size: 14px;
-}
 .table-scroll {
   width: 100%;
   overflow: auto;
@@ -997,36 +933,6 @@ dialog .modal-inner > .section-heading .icon-button {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.table-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.table-actions .button {
-  min-height: 32px;
-  padding: 8px 12px;
-  font-size: 13px;
-}
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-}
-.stat-card {
-  padding: 23px;
-}
-.stat-card span {
-  font-size: 13px;
-  color: var(--muted);
-}
-.stat-card strong {
-  display: block;
-  font-size: 35px;
-  line-height: 1.2;
-  font-weight: 500;
-  margin-top: 16px;
-  letter-spacing: -0.05em;
-}
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1068,19 +974,6 @@ dialog .modal-inner > .section-heading .icon-button {
 .activity-bars strong {
   text-align: right;
 }
-.admin-item-images {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-.admin-item-images > img,
-.admin-item-images > .image-fallback {
-  width: 135px;
-  height: 110px;
-  min-height: 0;
-  border-radius: 15px;
-}
 .log-details {
   margin: 0;
   font-size: 13px;
@@ -1117,14 +1010,9 @@ fieldset > small,
 .modal-inner > p,
 .toast,
 .report-button,
-.admin-sidebar .eyebrow,
-.admin-sidebar nav a,
-.admin-filters .field label,
 .table-scroll table,
 .table-scroll th,
 .table-scroll td small,
-.table-actions .button,
-.stat-card span,
 .activity-bars > div,
 .log-details,
 .log-details dt {
@@ -1153,70 +1041,9 @@ textarea {
   -webkit-overflow-scrolling: touch;
 }
 
-@media (max-width: 1000px) {
-  .admin-layout {
-    grid-template-columns: 155px minmax(0, 1fr);
-    gap: 20px;
-  }
-  .admin-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .stat-card {
-    padding: 18px;
-  }
-}
-@media (max-width: 800px) {
-  .admin-layout {
-    display: block;
-    padding-top: 20px;
-  }
-  .admin-sidebar {
-    position: static;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 0 0 16px;
-    margin-bottom: 25px;
-  }
-  .admin-sidebar nav {
-    flex-direction: row;
-    overflow: auto;
-    gap: 6px;
-    padding-bottom: 5px;
-  }
-  .admin-sidebar nav a {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-  .admin-sidebar .eyebrow {
-    margin-bottom: 9px;
-  }
-  .admin-content h1 {
-    font-size: 28px;
-  }
-}
 @media (max-width: 520px) {
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .stat-card {
-    padding: 18px;
-  }
-  .stat-card strong {
-    font-size: 29px;
-  }
   .dashboard-grid {
     grid-template-columns: 1fr;
-  }
-  .admin-filters {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .admin-content .panel {
-    padding: 23px 20px;
-  }
-  .admin-content .section-heading {
-    flex-wrap: wrap;
   }
 
   .activity-bars > div {
@@ -1374,11 +1201,6 @@ h3 {
 }
 p {
   line-height: 1.65;
-}
-
-.admin-sidebar nav a.active {
-  background: var(--green);
-  color: white;
 }
 
 .panel,
@@ -1712,10 +1534,6 @@ textarea {
 .inline-error,
 .state {
   font-size: 15px;
-}
-.admin-sidebar nav a {
-  min-height: 44px;
-  font-size: 14px;
 }
 .table-scroll table {
   font-size: 14px;

@@ -95,10 +95,13 @@ export function createEngagementRepository(pool) {
       const where = options.status === 'RESOLVED' ? 'h.dispute_resolved_at IS NOT NULL' : 'h.dispute_resolved_at IS NULL';
       const [[count]] = await execute(`SELECT COUNT(*) AS total FROM claim_handovers h WHERE h.disputed_at IS NOT NULL AND ${where}`);
       const [rows] = await execute(`SELECT h.*, c.item_id, c.claimant_id, c.status AS claim_status, i.title AS item_title, i.user_id AS owner_id,
-        owner.full_name AS owner_name, claimant.full_name AS claimant_name, disputer.full_name AS disputer_name
+        owner.full_name AS owner_name, claimant.full_name AS claimant_name, disputer.full_name AS disputer_name,
+        owner.email AS owner_email, claimant.email AS claimant_email, cat.name AS category_name,
+        (SELECT im.image_url FROM item_images im WHERE im.item_id = i.item_id ORDER BY im.image_id LIMIT 1) AS item_image_url
         FROM claim_handovers h JOIN claims c ON c.claim_id = h.claim_id JOIN items i ON i.item_id = c.item_id
         JOIN users owner ON owner.user_id = i.user_id JOIN users claimant ON claimant.user_id = c.claimant_id
         LEFT JOIN users disputer ON disputer.user_id = h.disputed_by
+        LEFT JOIN categories cat ON cat.category_id = i.category_id
         WHERE h.disputed_at IS NOT NULL AND ${where} ORDER BY h.disputed_at DESC, h.claim_id DESC LIMIT ? OFFSET ?`, [options.limit, (options.page - 1) * options.limit]);
       return { rows, total: count.total };
     },

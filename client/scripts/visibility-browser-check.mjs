@@ -25,7 +25,7 @@ export async function visibilityBrowserCheck({
   try {
     await adminPage.goto(`${url}/quan-tri/bai-dang/${item.id}`);
     const hide = adminPage.getByRole("button", {
-      name: "Gỡ khỏi công khai",
+      name: "Gỡ bài",
       exact: true,
     });
     await expect(hide).toBeEnabled();
@@ -56,17 +56,17 @@ export async function visibilityBrowserCheck({
     await expect(dialog).toHaveCount(0);
     await expect(
       adminPage.getByRole("button", {
-        name: "Khôi phục hiển thị",
+        name: "Khôi phục",
         exact: true,
       }),
     ).toBeEnabled();
     await expect(
-      adminPage.getByRole("link", { name: "Xem công khai ↗", exact: true }),
+      adminPage.getByRole("link", { name: "Xem trang công khai", exact: true }),
     ).toHaveCount(0);
     await adminPage.reload();
     await expect(
       adminPage.getByRole("button", {
-        name: "Khôi phục hiển thị",
+        name: "Khôi phục",
         exact: true,
       }),
     ).toBeEnabled();
@@ -101,7 +101,7 @@ export async function visibilityBrowserCheck({
     await expect(adminPage.locator("tbody")).toContainText(item.title);
     await adminPage.goto(`${url}/quan-tri/bai-dang/${item.id}`);
     await adminPage
-      .getByRole("button", { name: "Khôi phục hiển thị", exact: true })
+      .getByRole("button", { name: "Khôi phục", exact: true })
       .click();
     await dialog
       .getByLabel("Lý do xử lý")
@@ -165,7 +165,7 @@ export async function visibilityBrowserCheck({
       .getByRole("button", { name: "Đóng hộp thoại", exact: true })
       .click();
     await expect(
-      adminPage.getByRole("button", { name: "Gỡ khỏi công khai", exact: true }),
+      adminPage.getByRole("button", { name: "Gỡ bài", exact: true }),
     ).toBeEnabled();
     await outside.goto(`${url}/do-vat/${item.id}`);
     await expect(
@@ -174,15 +174,15 @@ export async function visibilityBrowserCheck({
     await adminPage.goto(
       `${url}/quan-tri/nhat-ky?entityType=ITEM&entityId=${item.id}`,
     );
-    await expect(adminPage.locator("tbody")).toContainText(
-      "Gỡ bài khỏi công khai",
-    );
-    await expect(adminPage.locator("tbody")).toContainText(
-      "Khôi phục hiển thị bài",
-    );
-    await expect(adminPage.locator("tbody")).toContainText(
-      "Gỡ nội dung kiểm thử vi phạm",
-    );
+    // Log rows read as sentences; the reason sits in the expandable details.
+    const logs = adminPage.locator(".adm-logs");
+    await expect(logs).toContainText("gỡ khỏi công khai bài");
+    await expect(logs).toContainText("khôi phục hiển thị bài");
+    for (const toggle of await logs
+      .getByRole("button", { name: "Xem chi tiết", exact: true })
+      .all())
+      await toggle.click();
+    await expect(logs).toContainText("Gỡ nội dung kiểm thử vi phạm");
     await adminPage.screenshot({
       path: resolve(artifacts, "mobile-admin-visibility-history.png"),
       fullPage: true,
@@ -190,7 +190,7 @@ export async function visibilityBrowserCheck({
     const own = await found(adminToken, "Admin own visibility fixture");
     await adminPage.goto(`${url}/quan-tri/bai-dang/${own.id}`);
     await expect(
-      adminPage.getByRole("button", { name: "Gỡ khỏi công khai", exact: true }),
+      adminPage.getByRole("button", { name: "Gỡ bài", exact: true }),
     ).toBeDisabled();
     assert.equal(errors.length, 0);
   } finally {

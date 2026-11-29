@@ -12,98 +12,161 @@ import {
   Loading,
   Modal,
 } from "../../components/ui";
-import { AdminTitle, MutationError, Table, useMutation } from "./shared";
+import { Icon } from "../../components/Icon";
+import { Segment } from "../../components/AccountShell";
+import { MutationError, PageHeader, Table, useMutation } from "./shared";
+
 type Kind = "categories" | "locations";
+const MAXIMUM: Record<Kind, number> = { categories: 100, locations: 150 };
+const NOUN: Record<Kind, string> = {
+  categories: "danh mục",
+  locations: "địa điểm",
+};
+
 export function AdminLookupsPage() {
   const [params, setParams] = useSearchParams();
   const kind: Kind =
     params.get("tab") === "locations" ? "locations" : "categories";
+  const categories = useResource<AdminLookup[]>("/admin/categories");
+  const locations = useResource<AdminLookup[]>("/admin/locations");
+  const result = kind === "categories" ? categories : locations;
   return (
     <>
-      <AdminTitle title="Danh mục & địa điểm" />
-      <div className="tabs" aria-label="Loại dữ liệu">
-        <button
-          className={kind === "categories" ? "active" : ""}
-          onClick={() => setParams({ tab: "categories" })}
-        >
-          Danh mục
-        </button>
-        <button
-          className={kind === "locations" ? "active" : ""}
-          onClick={() => setParams({ tab: "locations" })}
-        >
-          Địa điểm
-        </button>
+      <PageHeader
+        title="Danh mục & địa điểm"
+        lead="Danh sách người dùng chọn khi đăng tin."
+      />
+      <div className="adm-segment-row">
+        <Segment
+          tabs
+          label="Loại dữ liệu"
+          value={kind}
+          onChange={(key) => setParams({ tab: key })}
+          options={[
+            {
+              key: "categories",
+              label: "Danh mục",
+              count: categories.data?.data.length,
+            },
+            {
+              key: "locations",
+              label: "Địa điểm",
+              count: locations.data?.data.length,
+            },
+          ]}
+        />
       </div>
-      <LookupManager key={kind} kind={kind} />
+      <LookupManager key={kind} kind={kind} result={result} />
+      <p className="adm-footnote">
+        <Icon name="alert" width="16" height="16" />
+        Ngừng dùng chỉ ẩn {NOUN[kind]} khỏi form đăng tin mới và bộ lọc Khám
+        phá; bài cũ vẫn giữ nguyên {NOUN[kind]}.
+      </p>
     </>
   );
 }
-function LookupManager({ kind }: { kind: Kind }) {
-  const result = useResource<AdminLookup[]>(`/admin/${kind}`);
-  const [edit, setEdit] = useState<AdminLookup | "new" | null>(null);
+
+function AddRow({ kind }: { kind: Kind }) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const mutation = useMutation();
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const value = name.trim();
+    if (!value || value.length > MAXIMUM[kind]) {
+      setError(
+        !value ? "Vui lòng nhập tên." : "Tên quá dài. Vui lòng rút ngắn.",
+      );
+      return;
+    }
+    setError("");
+    if (await mutation.run(`/admin/${kind}`, { name: value }, "POST"))
+      setName("");
+  }
+  return (
+    <form className="adm-add-row" onSubmit={(event) => void submit(event)}>
+      <label>
+        <Icon name="plus" width="18" height="18" />
+        <span className="sr-only">Tên {NOUN[kind]} mới</span>
+        <input
+          value={name}
+          maxLength={MAXIMUM[kind] + 10}
+          placeholder={`Tên ${NOUN[kind]} mới…`}
+          disabled={mutation.busy}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      <Button disabled={mutation.busy}>
+        {mutation.busy ? "Đang thêm…" : `Thêm ${NOUN[kind]}`}
+      </Button>
+      <MutationError error={error || mutation.error} />
+    </form>
+  );
+}
+
+function LookupManager({
+  kind,
+  result,
+}: {
+  kind: Kind;
+  result: ReturnType<typeof useResource<AdminLookup[]>>;
+}) {
+  const [edit, setEdit] = useState<AdminLookup | null>(null);
   const [toggle, setToggle] = useState<AdminLookup | null>(null);
   const mutation = useMutation();
-  const label = kind === "categories" ? "danh mục" : "địa điểm";
+  const noun = NOUN[kind];
   return (
-    <section className="admin-section">
-      <div className="section-heading">
-        <Button onClick={() => setEdit("new")}>Thêm {label}</Button>
-      </div>
+    <section className="adm-card adm-lookups">
+      <AddRow kind={kind} />
       {result.loading ? (
         <Loading />
       ) : result.error ? (
         <ErrorState error={result.error} retry={invalidate} />
       ) : result.data?.data.length ? (
-        <Table columns={["Tên", "Trạng thái", "Thao tác"]}>
+        <Table columns={[`Tên ${noun}`, "Trạng thái", ""]}>
           {result.data.data.map((row) => (
             <tr key={row.id}>
               <td>
-                {row.name}
-                <small>#{row.id}</small>
+                <strong>{row.name}</strong>
               </td>
               <td>
                 <span
-                  className={`badge ${row.isActive ? "status-active" : ""}`}
+                  className={`badge dot ${row.isActive ? "status-returned" : "status-closed"}`}
                 >
-                  {row.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
+                  {row.isActive ? "Đang dùng" : "Ngừng dùng"}
                 </span>
               </td>
-              <td>
-                <div className="table-actions">
-                  <Button
-                    variant="secondary"
-                    disabled={mutation.busy}
-                    onClick={() => setEdit(row)}
-                  >
-                    Đổi tên
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={mutation.busy}
-                    onClick={() => setToggle(row)}
-                  >
-                    {row.isActive ? "Ngừng hoạt động" : "Bật hoạt động"}
-                  </Button>
-                </div>
+              <td className="adm-actions">
+                <Button
+                  variant="secondary"
+                  className="adm-small"
+                  disabled={mutation.busy}
+                  onClick={() => setEdit(row)}
+                >
+                  Đổi tên
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="adm-small"
+                  disabled={mutation.busy}
+                  onClick={() => setToggle(row)}
+                >
+                  {row.isActive ? "Ngừng dùng" : "Dùng lại"}
+                </Button>
               </td>
             </tr>
           ))}
         </Table>
       ) : (
-        <EmptyState title={`Chưa có ${label}`} />
+        <EmptyState title={`Chưa có ${noun}`} />
       )}
       <MutationError error={mutation.error} />
       {edit && (
-        <LookupDialog
-          kind={kind}
-          row={edit === "new" ? undefined : edit}
-          close={() => setEdit(null)}
-        />
+        <RenameDialog kind={kind} row={edit} close={() => setEdit(null)} />
       )}
       {toggle && (
         <ConfirmDialog
-          title={`${toggle.isActive ? "Ngừng" : "Bật"} hoạt động ${label}?`}
+          title={`${toggle.isActive ? "Ngừng dùng" : "Dùng lại"} ${noun} “${toggle.name}”?`}
           close={() => setToggle(null)}
           busy={mutation.busy}
           confirm={() => {
@@ -123,42 +186,31 @@ function LookupManager({ kind }: { kind: Kind }) {
     </section>
   );
 }
-function LookupDialog({
+function RenameDialog({
   kind,
   row,
   close,
 }: {
   kind: Kind;
-  row?: AdminLookup;
+  row: AdminLookup;
   close: () => void;
 }) {
-  const [name, setName] = useState(row?.name || "");
+  const [name, setName] = useState(row.name);
   const [error, setError] = useState("");
   const mutation = useMutation();
-  const maximum = kind === "categories" ? 100 : 150;
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || name.trim().length > maximum) {
+    if (!name.trim() || name.trim().length > MAXIMUM[kind]) {
       setError(
         !name.trim() ? "Vui lòng nhập tên." : "Tên quá dài. Vui lòng rút ngắn.",
       );
       return;
     }
-    if (
-      await mutation.run(
-        `/admin/${kind}${row ? `/${row.id}` : ""}`,
-        { name: name.trim() },
-        row ? "PATCH" : "POST",
-      )
-    )
+    if (await mutation.run(`/admin/${kind}/${row.id}`, { name: name.trim() }))
       close();
   }
   return (
-    <Modal
-      title={row ? "Đổi tên" : "Tạo mới"}
-      close={close}
-      busy={mutation.busy}
-    >
+    <Modal title={`Đổi tên “${row.name}”`} close={close} busy={mutation.busy}>
       <form onSubmit={(e) => void submit(e)}>
         <Input
           label={kind === "categories" ? "Tên danh mục" : "Tên địa điểm"}

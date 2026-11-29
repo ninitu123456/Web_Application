@@ -14,36 +14,6 @@ import {
   StatusBadge,
 } from "../components/ui";
 
-/** Admin reference to a report target. Admin pages keep the database ID. */
-export function TargetReference({
-  type,
-  id,
-  admin = false,
-}: {
-  type: ReportTarget;
-  id: number;
-  admin?: boolean;
-}) {
-  const label = `${type === "ITEM" ? "Bài đăng" : type === "USER" ? "Tài khoản" : "Yêu cầu nhận đồ"} #${id}`;
-  const url =
-    type === "ITEM"
-      ? admin
-        ? `/quan-tri/bai-dang/${id}`
-        : `/do-vat/${id}`
-      : type === "USER" && admin
-        ? `/quan-tri/nguoi-dung/${id}`
-        : type === "CLAIM" && admin
-          ? `/quan-tri/claims?claim=${id}`
-          : null;
-  return url ? (
-    <Link className="text-link" to={url}>
-      {label} ↗
-    </Link>
-  ) : (
-    <span>{label}</span>
-  );
-}
-
 const KIND: Record<ReportTarget, string> = {
   USER: "Người dùng",
   ITEM: "Bài đăng",

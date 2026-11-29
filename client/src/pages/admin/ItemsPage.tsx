@@ -5,76 +5,120 @@ import { useResource } from "../../lib/hooks";
 import { invalidate } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { adminHasClaim } from "../../lib/claim-inspection";
+import type {
+  AdminClaim,
+  AdminUser,
+  Dashboard,
+} from "../../lib/extended-types";
 import type { Item } from "../../lib/types";
 import {
-  Button,
   dateLabel,
   EmptyState,
   ErrorState,
   ItemImage,
   Loading,
-  Pagination,
-  Select,
   StatusBadge,
 } from "../../components/ui";
+import { Icon } from "../../components/Icon";
+import { initial, MoreMenu } from "../../components/AccountShell";
 import {
-  AdminTitle,
+  clock,
+  FilterBar,
+  FilterChip,
+  FilterSelect,
+  number,
+  PageHeader,
   ReasonDialog,
-  Table,
-  useAdminQuery,
-  useMutation,
   SearchBox,
+  Table,
+  TableFooter,
+  Thumb,
+  useAdminQuery,
+  useCrumb,
+  useMutation,
 } from "./shared";
+
+const VISIBILITY = [
+  ["", "Tất cả"],
+  ["PUBLIC", "Công khai"],
+  ["HIDDEN", "Đã gỡ"],
+] as const;
+const TYPES = [
+  ["", "Tất cả"],
+  ["LOST", "Bị mất"],
+  ["FOUND", "Nhặt được"],
+] as const;
+const STATUSES = [
+  ["", "Tất cả"],
+  ...(["OPEN", "CLAIM_PENDING", "CLAIMED", "RETURNED", "CLOSED"] as const).map(
+    (status) => [status, statusLabel(status, "item")] as const,
+  ),
+] as const;
+
+export function Visibility({ hidden }: { hidden: boolean }) {
+  return (
+    <span className={`adm-visibility${hidden ? " hidden" : ""}`}>
+      <Icon name="eye" width="16" height="16" />
+      {hidden ? "Đã gỡ" : "Công khai"}
+    </span>
+  );
+}
+
 export function AdminItemsPage() {
-  const filters = useAdminQuery(["type", "status", "visibility", "keyword"]);
+  const filters = useAdminQuery([
+    "type",
+    "status",
+    "visibility",
+    "keyword",
+    "userId",
+  ]);
   const result = useResource<Item[]>("/admin/items", filters.query);
+  const totals = useResource<Dashboard>("/admin/dashboard").data?.data.items;
+  const userId = filters.params.get("userId");
+  const poster = useResource<AdminUser>(
+    userId ? `/admin/users/${userId}` : null,
+  );
   return (
     <>
-      <AdminTitle title="Bài đăng" />
-      {result.data?.pagination && (
-        <p className="admin-subtitle">
-          {result.data.pagination.total.toLocaleString("vi-VN")} bài
-        </p>
-      )}
-      <div className="admin-filters">
+      <PageHeader
+        title="Bài đăng"
+        lead={
+          totals &&
+          `${number(totals.total)} bài · ${number(totals.reported ?? 0)} bài đang bị báo cáo`
+        }
+      />
+      <FilterBar>
         <SearchBox
           value={filters.params.get("keyword") || ""}
           change={(value) => filters.change("keyword", value)}
           placeholder="Tìm tiêu đề, mô tả…"
         />
-        <Select
+        <FilterSelect
           label="Hiển thị"
           value={filters.params.get("visibility") || ""}
-          onChange={(e) => filters.change("visibility", e.target.value)}
-        >
-          <option value="">Tất cả bài đăng</option>
-          <option value="PUBLIC">Đang công khai</option>
-          <option value="HIDDEN">Đã gỡ khỏi công khai</option>
-        </Select>
-        <Select
-          label="Loại bài"
+          onChange={(value) => filters.change("visibility", value)}
+          options={VISIBILITY}
+        />
+        <FilterSelect
+          label="Loại"
           value={filters.params.get("type") || ""}
-          onChange={(e) => filters.change("type", e.target.value)}
-        >
-          <option value="">Tất cả loại bài</option>
-          <option value="LOST">Đồ bị mất</option>
-          <option value="FOUND">Đồ nhặt được</option>
-        </Select>
-        <Select
-          label="Trạng thái bài"
+          onChange={(value) => filters.change("type", value)}
+          options={TYPES}
+        />
+        <FilterSelect
+          label="Trạng thái"
           value={filters.params.get("status") || ""}
-          onChange={(e) => filters.change("status", e.target.value)}
-        >
-          <option value="">Tất cả trạng thái</option>
-          {["OPEN", "CLAIM_PENDING", "CLAIMED", "RETURNED", "CLOSED"].map(
-            (status) => (
-              <option key={status} value={status}>
-                {statusLabel(status, "item")}
-              </option>
-            ),
-          )}
-        </Select>
-      </div>
+          onChange={(value) => filters.change("status", value)}
+          options={STATUSES}
+        />
+        {userId && (
+          <FilterChip
+            label="Người đăng"
+            name={poster.data?.data.fullName ?? "…"}
+            clear={() => filters.change("userId", "")}
+          />
+        )}
+      </FilterBar>
       {result.loading ? (
         <Loading />
       ) : result.error ? (
@@ -86,55 +130,83 @@ export function AdminItemsPage() {
             "Loại",
             "Người đăng",
             "Trạng thái",
-            "Lượt xem",
-            "Báo cáo",
-            "Thao tác",
+            "Hiển thị",
+            { label: "Xem", numeric: true },
+            { label: "Báo cáo", numeric: true },
+            "",
           ]}
+          footer={
+            <TableFooter
+              data={result.data.pagination}
+              noun="bài"
+              change={filters.page}
+            />
+          }
         >
           {result.data.data.map((item) => (
-            <tr key={item.id}>
+            <tr
+              key={item.id}
+              className={item.stats?.reports ? "adm-flagged" : undefined}
+            >
               <td>
-                <span className="admin-item-cell">
-                  <span className="admin-thumb">
-                    <ItemImage
-                      src={item.images[0]?.url}
-                      title={item.title}
-                      category={item.category?.name}
-                    />
-                  </span>
+                <span className="adm-item">
+                  <Thumb
+                    src={item.images[0]?.url}
+                    title={item.title}
+                    category={item.category?.name}
+                  />
                   <span>
                     <strong>{item.title}</strong>
                     <small>
-                      #{item.id} · {item.category?.name ?? "Đồ vật"}
+                      {item.category?.name ?? "Đồ vật"} ·{" "}
+                      {dateLabel(item.eventDate)}
                     </small>
                   </span>
                 </span>
               </td>
               <td>
-                <StatusBadge status={item.type} group="itemType" />
+                <StatusBadge status={item.type} group="itemTypeShort" />
               </td>
               <td>
-                <Link to={`/quan-tri/nguoi-dung/${item.userId}`}>
-                  {item.ownerName ?? `#${item.userId}`}
+                <Link
+                  className="adm-dotted"
+                  to={`/quan-tri/nguoi-dung/${item.userId}`}
+                >
+                  {item.ownerName ?? "Xem người đăng"}
                 </Link>
               </td>
               <td>
                 <StatusBadge status={item.status} group="item" />
-                {item.visibility === "HIDDEN" && (
-                  <span className="badge">Đã gỡ</span>
-                )}
-              </td>
-              <td>{item.stats?.views ?? "—"}</td>
-              <td className={item.stats?.reports ? "admin-num-alert" : ""}>
-                {item.stats?.reports ?? "—"}
               </td>
               <td>
+                <Visibility hidden={item.visibility === "HIDDEN"} />
+              </td>
+              <td className="num">{item.stats?.views ?? "—"}</td>
+              <td className={`num${item.stats?.reports ? " adm-alert" : ""}`}>
+                {item.stats?.reports ?? "—"}
+              </td>
+              <td className="adm-actions">
                 <Link
-                  className="button secondary"
+                  className="button secondary adm-small"
                   to={`/quan-tri/bai-dang/${item.id}`}
                 >
                   Kiểm tra
                 </Link>
+                <MoreMenu label={`Thao tác khác cho ${item.title}`}>
+                  {item.visibility !== "HIDDEN" && (
+                    <Link to={`/do-vat/${item.id}`}>Xem trang công khai</Link>
+                  )}
+                  {item.type === "FOUND" && (
+                    <Link to={`/quan-tri/claims?itemId=${item.id}`}>
+                      Xem yêu cầu nhận đồ
+                    </Link>
+                  )}
+                  <Link
+                    to={`/quan-tri/nhat-ky?entityType=ITEM&entityId=${item.id}`}
+                  >
+                    Lịch sử xử lý
+                  </Link>
+                </MoreMenu>
               </td>
             </tr>
           ))}
@@ -142,10 +214,10 @@ export function AdminItemsPage() {
       ) : (
         <EmptyState title="Không có bài đăng phù hợp" />
       )}
-      <Pagination data={result.data?.pagination} change={filters.page} />
     </>
   );
 }
+
 export function useRecusal(
   itemId: number | undefined,
   ownerId: number | undefined,
@@ -180,6 +252,7 @@ export function useRecusal(
   }, [itemId, ownerId, user?.id, scope]);
   return state.scope === scope ? state : { loading: true };
 }
+/** Only speaks up when the admin may not act: related to the post, or unknown. */
 export function RecusalNotice({
   related,
   error,
@@ -190,7 +263,7 @@ export function RecusalNotice({
   loading: boolean;
 }) {
   return loading ? (
-    <p className="fine-print">Đang kiểm tra quyền xử lý…</p>
+    <p className="adm-fine">Đang kiểm tra quyền xử lý…</p>
   ) : related ? (
     <p className="notice">
       Bạn là chủ bài hoặc đã gửi yêu cầu nhận đồ cho bài này. Cần quản trị viên
@@ -198,16 +271,59 @@ export function RecusalNotice({
     </p>
   ) : error ? (
     <p className="notice">Chưa xác định được quyền xử lý. Vui lòng thử lại.</p>
-  ) : related === false ? (
-    <p className="notice admin-checked">
-      Bạn không là chủ bài và chưa gửi yêu cầu nhận đồ cho bài này.
-    </p>
   ) : null;
 }
+
+function ItemClaims({ item }: { item: Item }) {
+  const claims = useResource<AdminClaim[]>("/admin/claims", {
+    itemId: item.id,
+    limit: 5,
+  });
+  const rows = claims.data?.data ?? [];
+  const total = claims.data?.pagination?.total ?? rows.length;
+  return (
+    <section className="adm-item-claims" aria-labelledby="item-claims-title">
+      <div className="adm-card-head">
+        <h2 id="item-claims-title">
+          Yêu cầu nhận đồ{" "}
+          {total > 0 && <b className="adm-soft-count">{total}</b>}
+        </h2>
+        <Link className="adm-link" to={`/quan-tri/claims?itemId=${item.id}`}>
+          Mở trong Yêu cầu nhận đồ <Icon name="arrow" width="16" height="16" />
+        </Link>
+      </div>
+      {claims.loading ? (
+        <Loading />
+      ) : rows.length ? (
+        <ul className="adm-list">
+          {rows.map((claim) => (
+            <li key={claim.id}>
+              <span className="avatar" aria-hidden="true">
+                {initial(claim.claimant?.fullName ?? "?")}
+              </span>
+              <span className="adm-list-body">
+                <strong>{claim.claimant?.fullName ?? "Người gửi"}</strong>
+                <small>
+                  Gửi lúc {clock(claim.submittedAt)} ·{" "}
+                  {dateLabel(claim.submittedAt)}
+                </small>
+              </span>
+              <StatusBadge status={claim.status} group="claim" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">Chưa có yêu cầu nhận đồ.</p>
+      )}
+    </section>
+  );
+}
+
 export function AdminItemDetailPage() {
   const { id } = useParams();
   const result = useResource<Item>(`/admin/items/${id}`);
   const item = result.data?.data;
+  useCrumb(item?.title);
   const recusal = useRecusal(item?.id, item?.userId);
   const mutation = useMutation();
   const [open, setOpen] = useState(false);
@@ -222,101 +338,152 @@ export function AdminItemDetailPage() {
     item.status === "OPEN" ||
     (item.type === "FOUND" && item.status === "CLAIM_PENDING");
   const hidden = item.visibility === "HIDDEN";
+  const blocked = recusal.related === true || recusal.loading || mutation.busy;
+  const poster = item.ownerName ?? item.owner?.fullName;
   return (
     <>
-      <Link className="back-link" to="/quan-tri/bai-dang">
-        ← Bài đăng
-      </Link>
-      <AdminTitle title={`Bài đăng #${item.id}`} />
-      <section className="panel">
-        <h2>{item.title}</h2>
-        <div className="badge-row">
-          <StatusBadge status={item.type} group="itemType" />
-          <StatusBadge status={item.status} group="item" />
-          <span className="badge">
-            {hidden ? "Đã gỡ khỏi công khai" : "Đang công khai"}
-          </span>
-        </div>
-        <div className="admin-item-images">
-          {item.images.map((image) => (
-            <ItemImage key={image.id} src={image.url} title={item.title} />
-          ))}
-        </div>
-        <p className="pre-wrap">{item.description}</p>
-        <dl className="summary-list">
-          <div>
-            <dt>Chủ bài</dt>
-            <dd>
-              <Link to={`/quan-tri/nguoi-dung/${item.userId}`}>
-                Tài khoản #{item.userId} ↗
+      <PageHeader title="Chi tiết bài đăng" />
+      <div className="adm-detail-grid item">
+        <section className="adm-card adm-item-detail" aria-label={item.title}>
+          <div className="adm-item-top">
+            <div className="adm-item-photo">
+              <ItemImage
+                src={item.images[0]?.url}
+                title={item.title}
+                category={item.category?.name}
+              />
+            </div>
+            <div>
+              <div className="adm-chips">
+                <StatusBadge status={item.type} group="itemTypeShort" />
+                <StatusBadge status={item.status} group="item" />
+                <span className={`adm-visibility${hidden ? " hidden" : ""}`}>
+                  <Icon name="eye" width="16" height="16" />
+                  {hidden ? "Đã gỡ khỏi công khai" : "Đang công khai"}
+                </span>
+              </div>
+              <h2>{item.title}</h2>
+              <p className="pre-wrap muted">{item.description}</p>
+            </div>
+          </div>
+          {item.images.length > 1 && (
+            <div className="adm-item-gallery">
+              {item.images.slice(1).map((image) => (
+                <span key={image.id}>
+                  <ItemImage src={image.url} title={item.title} />
+                </span>
+              ))}
+            </div>
+          )}
+          <dl className="adm-info-grid">
+            <div>
+              <dt>Người đăng</dt>
+              <dd>
+                <Link to={`/quan-tri/nguoi-dung/${item.userId}`}>
+                  {poster ?? "Xem tài khoản"}
+                  <Icon name="external" width="14" height="14" />
+                </Link>
+              </dd>
+            </div>
+            <div>
+              <dt>Danh mục</dt>
+              <dd>{item.category?.name ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Địa điểm</dt>
+              <dd>{item.location?.name ?? "Chưa rõ địa điểm"}</dd>
+            </div>
+            <div>
+              <dt>{item.type === "LOST" ? "Ngày mất" : "Ngày nhặt được"}</dt>
+              <dd>{dateLabel(item.eventDate)}</dd>
+            </div>
+            <div>
+              <dt>Lượt xem</dt>
+              <dd>{item.stats?.views ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Báo cáo</dt>
+              <dd className={item.stats?.reports ? "adm-alert" : undefined}>
+                {item.stats?.reports ?? "—"}
+              </dd>
+            </div>
+          </dl>
+          {item.type === "FOUND" && <ItemClaims item={item} />}
+        </section>
+        <aside className="adm-side">
+          <section className="adm-card" aria-labelledby="item-actions-title">
+            <h2 id="item-actions-title">Thao tác</h2>
+            <div className="adm-side-links">
+              {!hidden && (
+                <Link to={`/do-vat/${item.id}`}>
+                  <Icon name="external" width="18" height="18" /> Xem trang công
+                  khai
+                </Link>
+              )}
+              <Link
+                to={`/quan-tri/nhat-ky?entityType=ITEM&entityId=${item.id}`}
+              >
+                <Icon name="clock" width="18" height="18" /> Lịch sử xử lý
               </Link>
-            </dd>
-          </div>
-          <div>
-            <dt>Danh mục / địa điểm</dt>
-            <dd>
-              {item.category?.name} / {item.location?.name}
-            </dd>
-          </div>
-          <div>
-            <dt>Ngày xảy ra</dt>
-            <dd>{dateLabel(item.eventDate)}</dd>
-          </div>
-        </dl>
-        <p className="notice">
-          Đóng bài không xóa hoặc ẩn nội dung công khai. Nếu bài đăng đồ nhặt
-          được đang chờ xác minh, tất cả yêu cầu nhận đồ đang chờ duyệt sẽ bị từ
-          chối.
-        </p>
-        <RecusalNotice {...recusal} />
-        <p className="notice">
-          {hidden
-            ? "Bài đã được gỡ khỏi tìm kiếm và gợi ý; người ngoài không mở được link chi tiết. Chủ bài và admin vẫn xem được để xử lý các yêu cầu hiện có."
-            : "Gỡ bài sẽ ẩn khỏi tìm kiếm, gợi ý và link công khai. Dữ liệu, bằng chứng và tiến trình bàn giao được giữ nguyên."}
-        </p>
-        <div className="actions">
-          {!hidden && (
-            <Link className="button secondary" to={`/do-vat/${item.id}`}>
-              Xem công khai ↗
-            </Link>
-          )}
-          {item.type === "FOUND" && (
-            <Link
-              className="button secondary"
-              to={`/quan-tri/claims?itemId=${item.id}`}
-            >
-              Xem yêu cầu nhận đồ
-            </Link>
-          )}
-          <Button
-            variant={hidden ? "secondary" : "danger"}
-            disabled={
-              recusal.related === true || recusal.loading || mutation.busy
-            }
-            onClick={() => setVisibilityTarget(hidden ? "PUBLIC" : "HIDDEN")}
+            </div>
+          </section>
+          <section
+            className="adm-card adm-moderation"
+            aria-labelledby="moderation-title"
           >
-            {hidden ? "Khôi phục hiển thị" : "Gỡ khỏi công khai"}
-          </Button>
-          <Link
-            className="button secondary"
-            to={`/quan-tri/nhat-ky?entityType=ITEM&entityId=${item.id}`}
-          >
-            Xem lịch sử xử lý
-          </Link>
-          <Button
-            variant="danger"
-            disabled={
-              !eligible ||
-              recusal.related === true ||
-              recusal.loading ||
-              mutation.busy
-            }
-            onClick={() => setOpen(true)}
-          >
-            Đóng bài có lý do
-          </Button>
-        </div>
-      </section>
+            <h2 id="moderation-title">Kiểm duyệt</h2>
+            <RecusalNotice {...recusal} />
+            <div className="adm-choice">
+              <div>
+                <strong>
+                  <Icon
+                    name={hidden ? "eye" : "close"}
+                    width="18"
+                    height="18"
+                  />
+                  {hidden ? "Khôi phục hiển thị" : "Gỡ khỏi công khai"}
+                </strong>
+                <p>
+                  {hidden
+                    ? "Bài đang ẩn khỏi tìm kiếm, gợi ý và link công khai. Khôi phục không mở lại bài đã đóng hoặc đã bàn giao."
+                    : "Ẩn khỏi tìm kiếm, gợi ý và link công khai. Dữ liệu, bằng chứng và tiến trình bàn giao giữ nguyên."}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`adm-outline ${hidden ? "primary" : "warn"}`}
+                disabled={blocked}
+                onClick={() =>
+                  setVisibilityTarget(hidden ? "PUBLIC" : "HIDDEN")
+                }
+              >
+                {hidden ? "Khôi phục" : "Gỡ bài"}
+              </button>
+            </div>
+            <div className="adm-choice">
+              <div>
+                <strong>
+                  <Icon name="lock" width="18" height="18" /> Đóng bài có lý do
+                </strong>
+                <p>
+                  Không xóa nội dung. Bài đang chờ xác minh thì mọi yêu cầu chờ
+                  duyệt sẽ bị từ chối.
+                  {!eligible &&
+                    " Chỉ đóng được bài đang mở hoặc đang chờ xác minh."}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="adm-solid-danger"
+                disabled={!eligible || blocked}
+                onClick={() => setOpen(true)}
+              >
+                Đóng bài
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
       {visibilityTarget && (
         <ReasonDialog
           title={

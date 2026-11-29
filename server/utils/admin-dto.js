@@ -27,7 +27,13 @@ export function adminClaimSummary(row) {
     submittedAt: timestamp(row.submitted_at), reviewedAt: timestamp(row.reviewed_at), completedAt: timestamp(row.completed_at) };
 }
 export function adminClaimDto(row) {
-  return { ...adminClaimSummary(row), item: { id: safeId(row.item_id), userId: safeId(row.item_user_id), title: row.item_title, type: row.item_type, status: row.item_status } };
+  const dto = { ...adminClaimSummary(row), item: { id: safeId(row.item_id), userId: safeId(row.item_user_id), title: row.item_title, type: row.item_type, status: row.item_status } };
+  // Display names so the admin list never has to show database IDs.
+  if (row.claimant_name !== undefined) dto.claimant = { id: safeId(row.claimant_id), fullName: row.claimant_name };
+  if (row.owner_name !== undefined) dto.owner = { id: safeId(row.item_user_id), fullName: row.owner_name };
+  if (row.category_name !== undefined) dto.item.category = row.category_name ?? null;
+  if (row.item_image_url !== undefined) dto.item.imageUrl = row.item_image_url ?? null;
+  return dto;
 }
 export function activityLogDto(row) {
   let raw = row.details;
@@ -44,5 +50,10 @@ export function activityLogDto(row) {
     else if (key === 'decision') { if (['APPROVE', 'REJECT'].includes(value)) details[key] = value; }
     else if (['OPEN', 'CLAIM_PENDING', 'CLAIMED', 'RETURNED', 'CLOSED', 'PENDING', 'APPROVED', 'REJECTED', 'COMPLETED', 'ACTIVE', 'SUSPENDED', 'REVIEWING', 'RESOLVED', 'DISMISSED'].includes(value)) details[key] = value;
   }
-  return { id: safeId(row.log_id), actorId: row.user_id == null ? null : safeId(row.user_id), action: row.action, entityType: row.entity_type, entityId: row.entity_id == null ? null : safeId(row.entity_id), createdAt: timestamp(row.created_at), details };
+  const dto = { id: safeId(row.log_id), actorId: row.user_id == null ? null : safeId(row.user_id), action: row.action, entityType: row.entity_type, entityId: row.entity_id == null ? null : safeId(row.entity_id), createdAt: timestamp(row.created_at), details };
+  // Names for the log sentence; null when the account or record no longer exists.
+  if (row.actor_name !== undefined) dto.actor = row.user_id != null && row.actor_name != null ? { id: safeId(row.user_id), fullName: row.actor_name } : null;
+  if (row.target_title !== undefined) dto.target = row.target_title == null ? null
+    : { type: row.entity_type, title: row.target_title, ...(row.target_item_id != null ? { itemId: safeId(row.target_item_id) } : {}) };
+  return dto;
 }
