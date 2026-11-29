@@ -10,6 +10,7 @@ export function chatRoutes(auth, service) {
   router.get('/:id/context', async (req, res) => ok(res, await service.context(req.user, req.params.id)));
   router.get('/:id/messages', async (req, res) => ok(res, await service.history(req.user, req.params.id, req.query)));
   router.post('/:id/messages', async (req, res) => { res.status(201); ok(res, await service.send(req.user, req.params.id, req.body)); });
+  router.delete('/:id', async (req, res) => ok(res, await service.clear(req.user, req.params.id)));
   router.post('/:id/read', async (req, res) => { await service.read(req.user, req.params.id, req.body); ok(res, null); });
   return router;
 }

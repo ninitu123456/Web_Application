@@ -4,6 +4,7 @@ import { hiddenItemSql } from '../utils/item-visibility.js';
 import { handoverDto } from '../services/claim.service.js';
 
 const forbidden = () => new HttpError(404, 'Không tìm thấy cuộc trò chuyện');
+const clearedOf = (chat, userId) => String(chat.user_low) === String(userId) ? chat.cleared_low ?? 0 : chat.cleared_high ?? 0;
 const messageDto = row => ({ id: String(row.message_id), conversationId: String(row.conversation_id), senderId: String(row.sender_id), clientId: row.client_id, content: row.content, createdAt: row.created_at });
 export function createChatRepository(pool) {
   const member = async (run, id, userId, lock = false) => {
@@ -31,14 +32,17 @@ export function createChatRepository(pool) {
         (SELECT sender_id FROM messages WHERE conversation_id=c.conversation_id ORDER BY message_id DESC LIMIT 1) AS last_sender_id,
         (SELECT COUNT(*) FROM messages WHERE conversation_id=c.conversation_id AND sender_id<>? AND message_id>IF(c.user_low=?,c.last_read_low,c.last_read_high)) AS unread_count
         FROM conversations c JOIN users u ON u.user_id=IF(c.user_low=?,c.user_high,c.user_low)
-        WHERE (c.user_low=? OR c.user_high=?) AND c.conversation_id<? ORDER BY c.conversation_id DESC LIMIT ?`, [userId, userId, userId, userId, userId, before, limit]);
+        WHERE (c.user_low=? OR c.user_high=?) AND c.conversation_id<?
+          AND (IF(c.user_low=?,c.cleared_low,c.cleared_high)=0 OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id=c.conversation_id AND m.message_id>IF(c.user_low=?,c.cleared_low,c.cleared_high)))
+        ORDER BY c.conversation_id DESC LIMIT ?`, [userId, userId, userId, userId, userId, before, userId, userId, limit]);
       return rows.map(row => ({ id: String(row.conversation_id), peer: { id: String(row.peer_id), fullName: row.full_name }, lastMessage: row.last_message, lastMessageAt: row.last_message_at, lastSenderId: row.last_sender_id == null ? null : String(row.last_sender_id), unreadCount: Number(row.unread_count) }));
     },
     async history(id, userId, before, limit, after) {
-      await this.member(id, userId);
+      const chat = await this.member(id, userId);
+      const cleared = clearedOf(chat, userId);
       const [rows] = after
-        ? await query(pool, 'SELECT * FROM messages WHERE conversation_id=? AND message_id>? ORDER BY message_id ASC LIMIT ?', [id, after, limit])
-        : await query(pool, 'SELECT * FROM messages WHERE conversation_id=? AND message_id<? ORDER BY message_id DESC LIMIT ?', [id, before, limit]);
+        ? await query(pool, 'SELECT * FROM messages WHERE conversation_id=? AND message_id>? AND message_id>? ORDER BY message_id ASC LIMIT ?', [id, after, cleared, limit])
+        : await query(pool, 'SELECT * FROM messages WHERE conversation_id=? AND message_id<? AND message_id>? ORDER BY message_id DESC LIMIT ?', [id, before, cleared, limit]);
       return rows.map(messageDto);
     },
     async send(id, userId, clientId, content) {
@@ -57,6 +61,18 @@ export function createChatRepository(pool) {
         const [[row]] = await run('SELECT * FROM messages WHERE message_id=LAST_INSERT_ID()');
         await run('UPDATE conversations SET updated_at=UTC_TIMESTAMP() WHERE conversation_id=?', [id]);
         return { message: messageDto(row), recipients: [String(chat.user_low), String(chat.user_high)] };
+      });
+    },
+    // Hide everything up to the newest message for this participant only; it
+    // also counts as read. New messages after this show up again.
+    async clear(id, userId) {
+      return transaction(pool, async connection => {
+        const run = (sql, values = []) => connection.query({ sql, timeout: databaseTimeout }, values);
+        const chat = await member(run, id, userId, true);
+        const [[latest]] = await run('SELECT COALESCE(MAX(message_id), 0) AS id FROM messages WHERE conversation_id=?', [id]);
+        const side = String(chat.user_low) === String(userId) ? 'low' : 'high';
+        await run(`UPDATE conversations SET cleared_${side}=GREATEST(cleared_${side}, ?), last_read_${side}=GREATEST(last_read_${side}, ?) WHERE conversation_id=?`, [latest.id, latest.id, id]);
+        return { clearedThrough: String(latest.id) };
       });
     },
     async read(id, userId, messageId) {
@@ -81,7 +97,7 @@ export function createChatRepository(pool) {
         FROM claims cl JOIN items i ON i.item_id=cl.item_id ${itemJoins} LEFT JOIN claim_handovers h ON h.claim_id=cl.claim_id
         WHERE ((i.user_id=? AND cl.claimant_id=?) OR (i.user_id=? AND cl.claimant_id=?)) AND cl.status<>'REJECTED' AND ${hiddenItemSql()}=0
         ORDER BY cl.claim_id DESC LIMIT 5`, [me, peer, peer, me]);
-      const [mentions] = await run("SELECT content FROM messages WHERE conversation_id=? AND content LIKE '%tin #%' ORDER BY message_id DESC LIMIT 20", [id]);
+      const [mentions] = await run("SELECT content FROM messages WHERE conversation_id=? AND message_id>? AND content LIKE '%tin #%' ORDER BY message_id DESC LIMIT 20", [id, clearedOf(chat, userId)]);
       const mentioned = [...new Set(mentions.flatMap((row) => [...row.content.matchAll(/tin #(\d{1,19})/g)].map((match) => match[1])))]
         .filter((itemId) => !claims.some((row) => String(row.item_id) === itemId)).slice(0, 5);
       let referenced = [];

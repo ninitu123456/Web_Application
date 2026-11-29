@@ -70,3 +70,8 @@ export const sessionAlter = 'ALTER TABLE `users` ADD COLUMN `session_version` IN
 // free-text proof, so proof_description becomes optional. 008 stays untouched.
 export const claimProofAlter = 'ALTER TABLE `claims` MODIFY COLUMN `proof_description` TEXT NULL;';
 export const claimProofVersion = '026_claim_proof_optional.sql';
+// "Delete conversation" is per participant: each side keeps the id of the last
+// message it cleared and only sees newer messages. 017 stays untouched.
+export const chatClearColumns = { cleared_low: 'BIGINT UNSIGNED NOT NULL DEFAULT 0', cleared_high: 'BIGINT UNSIGNED NOT NULL DEFAULT 0' };
+export const chatClearAlter = 'ALTER TABLE `conversations` ADD COLUMN `cleared_low` BIGINT UNSIGNED NOT NULL DEFAULT 0, ADD COLUMN `cleared_high` BIGINT UNSIGNED NOT NULL DEFAULT 0;';
+export const chatClearVersion = '027_conversation_clear.sql';

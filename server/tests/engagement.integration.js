@@ -191,6 +191,21 @@ test('Phase 2 integration: verification questions, saved items, views, stats, co
       assert.equal(context.threads[1].item.id, Number(lost.json.data.id));
       assert.equal(context.threads[1].role, 'FINDER');
     });
+
+    await t.test('deleting a conversation hides it for that participant only until a new message', async () => {
+      const chatId = (await request(http, '/api/conversations', { method: 'POST', token: owner.token, body: { userId: Number(claimant.user.id) } })).json.data.id;
+      const listed = async (token) => (await request(http, '/api/conversations', { token })).json.data.some((row) => row.id === chatId);
+      const history = async (token) => (await request(http, `/api/conversations/${chatId}/messages`, { token })).json.data;
+      assert.equal((await request(http, `/api/conversations/${chatId}`, { method: 'DELETE', token: admin.token })).status, 404);
+      assert.equal((await request(http, `/api/conversations/${chatId}`, { method: 'DELETE', token: claimant.token })).status, 200);
+      assert.deepEqual(await history(claimant.token), []);
+      assert.equal(await listed(claimant.token), false);
+      assert.ok((await history(owner.token)).length > 0, 'the other side keeps the history');
+      assert.equal(await listed(owner.token), true);
+      await request(http, `/api/conversations/${chatId}/messages`, { method: 'POST', token: owner.token, body: { clientId: '0b4c1f9e-2222-4a2b-9c3d-123456789abc', content: 'Bạn còn cần hỗ trợ không?' } });
+      assert.equal(await listed(claimant.token), true);
+      assert.deepEqual((await history(claimant.token)).map((message) => message.content), ['Bạn còn cần hỗ trợ không?']);
+    });
   } finally {
     if (http) await http.close();
     if (pool) await pool.end();

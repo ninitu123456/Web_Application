@@ -10,11 +10,17 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useChat, type Conversation, type Message } from "../lib/chat";
-import { Button, ItemImage, StatusBadge } from "../components/ui";
-import { AccountHeader, initial } from "../components/AccountShell";
+import {
+  Button,
+  ConfirmDialog,
+  ItemImage,
+  StatusBadge,
+  useToast,
+} from "../components/ui";
+import { ReportButton } from "../components/ReportButton";
+import { AccountHeader, initial, MoreMenu } from "../components/AccountShell";
 import { previewText, shortTime } from "../components/OverviewWidgets";
 import { dayLabel } from "../lib/time";
-import { ChatSide } from "../components/ChatSide";
 import {
   HandoverPanel,
   type HandoverChange,
@@ -62,7 +68,9 @@ export function MessagesPage() {
   const [contextRefresh, setContextRefresh] = useState(0);
   const [active, setActive] = useState(0);
   const [scheduleSignal, setScheduleSignal] = useState(0);
-  const [contextOpen, setContextOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const toast = useToast();
   const contextResult = useResource<ConversationContext>(
     selected ? `/conversations/${selected}/context` : null,
     {},
@@ -147,7 +155,7 @@ export function MessagesPage() {
     setText(drafts.current.get(selected) || "");
     setError("");
     setActive(0);
-    setContextOpen(false);
+    setConfirmDelete(false);
     pending.current = null;
   }, [selected]);
   useEffect(() => {
@@ -339,7 +347,7 @@ export function MessagesPage() {
       window.visualViewport?.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("scroll", measure);
     };
-  }, [selected, contextOpen]);
+  }, [selected]);
   // Desktop opens the most recent conversation instead of an empty pane.
   useEffect(() => {
     if (selected || loading || !conversations.length) return;
@@ -349,7 +357,29 @@ export function MessagesPage() {
     );
     navigate(`/tin-nhan?hoi-thoai=${newest.id}`, { replace: true });
   }, [selected, loading, conversations, navigate]);
-  const peer = conversations.find((chat) => chat.id === selected)?.peer;
+  // A conversation cleared earlier is not in the list until a new message.
+  const peer =
+    conversations.find((chat) => chat.id === selected)?.peer ?? context?.peer;
+  // "Xóa cuộc trò chuyện" clears it for this user only; the other side keeps it.
+  async function deleteConversation() {
+    const id = selected;
+    if (!id || deleting) return;
+    setDeleting(true);
+    try {
+      await api(`/conversations/${id}`, { method: "DELETE" });
+      drafts.current.delete(id);
+      setConversations((previous) => previous.filter((chat) => chat.id !== id));
+      setMessages([]);
+      setConfirmDelete(false);
+      toast("Đã xóa cuộc trò chuyện ở phía bạn.");
+      navigate("/tin-nhan", { replace: true });
+    } catch (e) {
+      setConfirmDelete(false);
+      toast(errorText(e), true);
+    } finally {
+      setDeleting(false);
+    }
+  }
   const keyword = search.trim().toLocaleLowerCase("vi");
   const visible = keyword
     ? conversations.filter((chat) =>
@@ -374,7 +404,7 @@ export function MessagesPage() {
         </p>
       )}
       <div
-        className={`chat-layout acc-chat ${selected ? "chat-selected has-side" : ""}${contextOpen ? " context-open" : ""}`}
+        className={`chat-layout acc-chat ${selected ? "chat-selected" : ""}`}
       >
         <aside
           className="panel chat-list"
@@ -460,24 +490,23 @@ export function MessagesPage() {
                     {!connected && " · Đang kết nối lại…"}
                   </small>
                 </div>
-                <button
-                  type="button"
-                  className="chat-context-toggle icon-button"
-                  aria-label={
-                    contextOpen
-                      ? "Đóng thông tin trao đổi"
-                      : "Mở thông tin trao đổi"
-                  }
-                  aria-expanded={contextOpen}
-                  aria-controls="chat-context"
-                  onClick={() => setContextOpen((value) => !value)}
-                >
-                  {contextOpen ? (
-                    <Icon name="close" />
-                  ) : (
-                    <span aria-hidden="true">⋯</span>
+                <MoreMenu label="Thao tác với cuộc trò chuyện">
+                  {peer && (
+                    <ReportButton
+                      targetType="USER"
+                      targetId={Number(peer.id)}
+                      targetName={peer.fullName}
+                      label="Báo cáo người dùng"
+                    />
                   )}
-                </button>
+                  <button
+                    type="button"
+                    className="chat-delete"
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    Xóa cuộc trò chuyện
+                  </button>
+                </MoreMenu>
               </header>
               {thread && <ContextBar thread={thread} />}
               <div
@@ -623,12 +652,19 @@ export function MessagesPage() {
             </>
           )}
         </div>
-        {selected && (
-          <div id="chat-context" className="chat-context">
-            <ChatSide context={context} active={active} select={setActive} />
-          </div>
-        )}
       </div>
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Xóa cuộc trò chuyện này?"
+          busy={deleting}
+          close={() => setConfirmDelete(false)}
+          confirm={() => void deleteConversation()}
+        >
+          Toàn bộ tin nhắn hiện có sẽ bị xóa khỏi tài khoản của bạn.{" "}
+          {peer?.fullName || "Người kia"} vẫn giữ cuộc trò chuyện. Nếu có tin
+          nhắn mới, cuộc trò chuyện sẽ hiện lại với các tin mới.
+        </ConfirmDialog>
+      )}
     </section>
   );
 }
