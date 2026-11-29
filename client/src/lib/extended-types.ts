@@ -25,8 +25,10 @@ export interface Report {
   reviewedBy: number | null;
   reviewedAt: string | null;
   createdAt: string;
-  /** Reporter's own list only; null when the target is hidden or gone. */
+  /** Null when the target is gone (or, for the reporter, hidden). */
   target?: ReportTargetSummary | null;
+  /** Admin views only. */
+  reporter?: { id: number; fullName: string } | null;
 }
 export type ReportTargetSummary = {
   title?: string;
@@ -36,6 +38,10 @@ export type ReportTargetSummary = {
   fullName?: string;
   itemTitle?: string;
   itemId?: number;
+  /** Admin views only. */
+  status?: ItemStatus;
+  ownerName?: string;
+  reportCount?: number;
 };
 export interface AdminUser extends User {
   accountStatus: "ACTIVE" | "SUSPENDED";
@@ -67,15 +73,21 @@ export interface AdminClaim {
     title: string;
     type: "LOST" | "FOUND";
     status: ItemStatus;
+    category?: string | null;
+    imageUrl?: string | null;
   };
+  claimant?: { id: number; fullName: string };
+  owner?: { id: number; fullName: string };
 }
 export interface Dashboard {
-  users: { total: number; active: number; suspended: number };
+  users: { total: number; active: number; suspended: number; admins?: number };
   items: {
     total: number;
     lost: number;
     found: number;
     returned: number;
+    /** Items with a report still being handled. */
+    reported?: number;
     byStatus: Record<ItemStatus, number>;
   };
   claims: { total: number; byStatus: Record<ClaimStatus, number> };
@@ -88,6 +100,8 @@ export interface Dashboard {
   growth?: {
     newUsers30: number;
     newItems30: number;
+    newLost30?: number;
+    newFound30?: number;
     newItemsPrevious30: number;
     returned30: number;
   };
@@ -98,6 +112,7 @@ export interface Dashboard {
     entityType: string;
     entityId: number | null;
     actorName: string | null;
+    targetTitle?: string | null;
     createdAt: string;
   }[];
 }
@@ -109,4 +124,8 @@ export interface ActivityLog {
   entityId: number | null;
   createdAt: string;
   details: Record<string, string | number | boolean>;
+  /** Null when the account no longer exists or the action was automatic. */
+  actor?: { id: number; fullName: string } | null;
+  /** What the action was about; null when that record no longer exists. */
+  target?: { type: string; title: string; itemId?: number } | null;
 }

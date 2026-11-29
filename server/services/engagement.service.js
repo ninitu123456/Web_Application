@@ -20,7 +20,13 @@ export const disputeDto = (row) => ({
   disputedBy: row.disputed_by == null ? null : { id: apiId(row.disputed_by), fullName: row.disputer_name ?? null },
   item: { id: apiId(row.item_id), title: row.item_title },
   owner: { id: apiId(row.owner_id), fullName: row.owner_name }, claimant: { id: apiId(row.claimant_id), fullName: row.claimant_name },
-  appointment: row.appointment_status && row.appointment_status !== 'NONE' ? { at: iso(row.appointment_at), place: row.appointment_place, status: row.appointment_status } : null
+  appointment: row.appointment_status && row.appointment_status !== 'NONE' ? { at: iso(row.appointment_at), place: row.appointment_place, status: row.appointment_status } : null,
+  // Admin-only list: lets the reviewer contact both sides and see who already confirmed.
+  ...(row.owner_email !== undefined ? {
+    ownerEmail: row.owner_email, claimantEmail: row.claimant_email,
+    ownerConfirmedAt: iso(row.owner_confirmed_at), claimantConfirmedAt: iso(row.claimant_confirmed_at),
+    itemImageUrl: row.item_image_url ?? null, itemCategory: row.category_name ?? null
+  } : {})
 });
 export function viewerKey(identity, client = {}) {
   const raw = identity ? `user:${identity.id}` : `anon:${client.ip ?? ''}|${client.userAgent ?? ''}`;

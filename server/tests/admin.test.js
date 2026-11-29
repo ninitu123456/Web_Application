@@ -29,7 +29,9 @@ test('Admin DTOs whitelist safe fields and count conversion is bounded', () => {
 test('Empty dashboard datasets return stable zero totals and status buckets', async () => {
   const repository = { async dashboard() { return { users: { total: 0, active: null, suspended: null }, items: { total: 0, lost: null, found: null, returned: null }, claims: 0, matches: 0, reports: 0, itemStatuses: [], claimStatuses: [], reportStatuses: [], categories: [], recentActivity: [] }; } };
   const dashboard = await createAdminService(repository, {}).dashboard();
-  assert.deepEqual(dashboard.users, { total: 0, active: 0, suspended: 0 });
+  assert.deepEqual(dashboard.users, { total: 0, active: 0, suspended: 0, admins: 0 });
+  assert.equal(dashboard.items.reported, 0);
+  assert.deepEqual([dashboard.growth.newLost30, dashboard.growth.newFound30], [0, 0]);
   assert.deepEqual(dashboard.items.byStatus, { OPEN: 0, CLAIM_PENDING: 0, CLAIMED: 0, RETURNED: 0, CLOSED: 0 });
   assert.deepEqual(dashboard.claims.byStatus, { PENDING: 0, APPROVED: 0, REJECTED: 0, COMPLETED: 0 });
   assert.deepEqual(dashboard.reports.byStatus, { PENDING: 0, REVIEWING: 0, RESOLVED: 0, DISMISSED: 0 });

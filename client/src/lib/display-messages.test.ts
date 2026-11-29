@@ -160,7 +160,9 @@ describe("labels retain their entity context", () => {
         "ITEM",
       ),
     ).toBe("Giữ nguyên OPEN, Claim và emoji 😀");
-    expect(activityDetailLabel("itemId", "123", "CLAIM")).toBe("#123");
+    expect(activityDetailLabel("itemId", "123", "CLAIM")).toBe(
+      "Bài đăng liên quan",
+    );
     expect(activityDetailLabel("autoRejectedClaimCount", 2, "CLAIM")).toBe("2");
     expect(activityDetailLabel("automatic", true, "CLAIM")).toBe("Có");
     expect(activityDetailLabel("source", "SELECT secret", "CLAIM")).toBe(
