@@ -1,5 +1,11 @@
 import { Icon } from "../components/Icon";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -15,7 +21,9 @@ import {
 } from "../components/HandoverPanel";
 import { useResource } from "../lib/hooks";
 import {
+  handoverAnchor,
   handoverMessage,
+  handoverSlot,
   type ConversationContext,
   type ConversationThread,
 } from "../lib/conversation-context";
@@ -42,7 +50,10 @@ export function MessagesPage() {
     conversationId: string;
   } | null>(null);
   const lock = useRef(false),
-    bottom = useRef<HTMLDivElement>(null),
+    history = useRef<HTMLDivElement>(null),
+    handoverBox = useRef<HTMLDivElement>(null),
+    // True while the reader is at the newest message; new content keeps it there.
+    stick = useRef(true),
     current = useRef(selected);
   const newest = useRef("");
   // Unsent text is kept per conversation while the page stays open.
@@ -184,9 +195,28 @@ export function MessagesPage() {
     });
     return () => controller.abort();
   }, [selected, revision]);
+  // Scroll the history box itself (scrollIntoView also moved the page).
+  const scrollToEnd = () => {
+    const box = history.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  };
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [selected, messages.at(-1)?.id]);
+    stick.current = true;
+  }, [selected]);
+  useLayoutEffect(() => {
+    if (stick.current) scrollToEnd();
+  }, [selected, messages, context]);
+  // The handover card and day labels can grow after render; stay at the end.
+  useEffect(() => {
+    const box = history.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (stick.current) scrollToEnd();
+    });
+    for (const child of Array.from(box.children)) observer.observe(child);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [selected, messages.length, handoverThread?.claim?.id]);
   async function loadOlder() {
     if (historyBusy || !messages.length) return;
     const id = selected;
@@ -246,6 +276,7 @@ export function MessagesPage() {
           : [...previous, result.data],
       );
       drafts.current.delete(id);
+      stick.current = true;
       if (current.current === id) setText("");
       pending.current = null;
     } catch (e) {
@@ -450,6 +481,12 @@ export function MessagesPage() {
               </header>
               {thread && <ContextBar thread={thread} />}
               <div
+                ref={history}
+                onScroll={(event) => {
+                  const box = event.currentTarget;
+                  stick.current =
+                    box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+                }}
                 className="chat-history"
                 role="log"
                 aria-label="Lịch sử tin nhắn"
@@ -467,52 +504,68 @@ export function MessagesPage() {
                 {!messages.length && (
                   <p className="muted">Chưa có tin nhắn. Hãy gửi lời chào!</p>
                 )}
-                {messages.map((message, index) => {
-                  const day = dayLabel(message.createdAt);
-                  const newDay =
-                    index === 0 ||
-                    dayLabel(messages[index - 1].createdAt) !== day;
-                  return (
-                    <div className="acc-message" key={message.id}>
-                      {newDay && (
-                        <p className="acc-day">
-                          <span>{day}</span>
-                        </p>
-                      )}
-                      <article
-                        className={`chat-bubble ${message.senderId === String(user?.id) ? "mine" : ""}`}
-                      >
-                        <p>{message.content}</p>
-                        <time dateTime={message.createdAt}>
-                          {clock(message.createdAt)}
-                        </time>
-                      </article>
-                    </div>
+                {(() => {
+                  const rows = messages.map((message, index) => {
+                    const day = dayLabel(message.createdAt);
+                    const newDay =
+                      index === 0 ||
+                      dayLabel(messages[index - 1].createdAt) !== day;
+                    return (
+                      <div className="acc-message" key={message.id}>
+                        {newDay && (
+                          <p className="acc-day">
+                            <span>{day}</span>
+                          </p>
+                        )}
+                        <article
+                          className={`chat-bubble ${message.senderId === String(user?.id) ? "mine" : ""}`}
+                        >
+                          <p>{message.content}</p>
+                          <time dateTime={message.createdAt}>
+                            {clock(message.createdAt)}
+                          </time>
+                        </article>
+                      </div>
+                    );
+                  });
+                  if (!handoverThread?.claim) return rows;
+                  // The card sits at its event time (approval, or the latest
+                  // handed-over/received confirmation), not always last.
+                  const slot = handoverSlot(
+                    messages,
+                    handoverAnchor(handoverThread),
                   );
-                })}
-                {handoverThread?.claim && (
-                  <HandoverPanel
-                    key={handoverThread.claim.id}
-                    claimId={handoverThread.claim.id}
-                    role={handoverThread.role as "OWNER" | "CLAIMANT"}
-                    item={handoverThread.item}
-                    ownerName={
-                      handoverThread.role === "OWNER"
-                        ? user?.fullName
-                        : context?.peer?.fullName
-                    }
-                    claimantName={
-                      handoverThread.role === "CLAIMANT"
-                        ? user?.fullName
-                        : context?.peer?.fullName
-                    }
-                    variant="chat"
-                    openForm={scheduleSignal}
-                    revision={revision}
-                    onChanged={handoverChanged}
-                  />
-                )}
-                <div ref={bottom} />
+                  rows.splice(
+                    slot,
+                    0,
+                    <div
+                      ref={handoverBox}
+                      className="chat-handover-slot"
+                      key={`handover-${handoverThread.claim.id}`}
+                    >
+                      <HandoverPanel
+                        claimId={handoverThread.claim.id}
+                        role={handoverThread.role as "OWNER" | "CLAIMANT"}
+                        item={handoverThread.item}
+                        ownerName={
+                          handoverThread.role === "OWNER"
+                            ? user?.fullName
+                            : context?.peer?.fullName
+                        }
+                        claimantName={
+                          handoverThread.role === "CLAIMANT"
+                            ? user?.fullName
+                            : context?.peer?.fullName
+                        }
+                        variant="chat"
+                        openForm={scheduleSignal}
+                        revision={revision}
+                        onChanged={handoverChanged}
+                      />
+                    </div>,
+                  );
+                  return rows;
+                })()}
               </div>
               <form className="chat-compose" onSubmit={send}>
                 {canSchedule && (
@@ -521,8 +574,11 @@ export function MessagesPage() {
                     className="chat-tool"
                     onClick={() => {
                       setScheduleSignal((value) => value + 1);
+                      // Open the form where the card sits in the timeline.
                       requestAnimationFrame(() =>
-                        bottom.current?.scrollIntoView({ block: "nearest" }),
+                        handoverBox.current?.scrollIntoView({
+                          block: "nearest",
+                        }),
                       );
                     }}
                   >

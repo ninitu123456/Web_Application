@@ -77,7 +77,7 @@ export function createChatRepository(pool) {
       const itemColumns = `i.item_id, i.user_id, i.title, i.type, i.status, i.event_date, c.name AS category_name, l.name AS location_name,
         (SELECT image_url FROM item_images WHERE item_id=i.item_id ORDER BY image_id LIMIT 1) AS image_url`;
       const itemJoins = 'JOIN categories c ON c.category_id=i.category_id JOIN locations l ON l.location_id=i.location_id';
-      const [claims] = await run(`SELECT cl.claim_id, cl.claimant_id, cl.status AS claim_status, ${itemColumns}, h.appointment_at, h.appointment_place, h.proposed_by, h.appointment_status, h.owner_confirmed_at, h.claimant_confirmed_at, h.dispute_reason, h.disputed_by, h.disputed_at, h.dispute_resolved_at
+      const [claims] = await run(`SELECT cl.claim_id, cl.claimant_id, cl.status AS claim_status, cl.reviewed_at AS claim_reviewed_at, ${itemColumns}, h.appointment_at, h.appointment_place, h.proposed_by, h.appointment_status, h.owner_confirmed_at, h.claimant_confirmed_at, h.dispute_reason, h.disputed_by, h.disputed_at, h.dispute_resolved_at
         FROM claims cl JOIN items i ON i.item_id=cl.item_id ${itemJoins} LEFT JOIN claim_handovers h ON h.claim_id=cl.claim_id
         WHERE ((i.user_id=? AND cl.claimant_id=?) OR (i.user_id=? AND cl.claimant_id=?)) AND cl.status<>'REJECTED' AND ${hiddenItemSql()}=0
         ORDER BY cl.claim_id DESC LIMIT 5`, [me, peer, peer, me]);
@@ -97,7 +97,8 @@ export function createChatRepository(pool) {
         threads: [
           ...claims.map((row) => ({
             item: item(row), role: String(row.user_id) === me ? 'OWNER' : 'CLAIMANT',
-            claim: { id: Number(row.claim_id), status: row.claim_status },
+            claim: { id: Number(row.claim_id), status: row.claim_status,
+              reviewedAt: row.claim_reviewed_at instanceof Date ? row.claim_reviewed_at.toISOString() : row.claim_reviewed_at ?? null },
             handover: ['APPROVED', 'COMPLETED'].includes(row.claim_status)
               ? handoverDto({ claim_id: row.claim_id, status: row.claim_status, claimant_id: row.claimant_id }, { user_id: row.user_id }, row.appointment_status ? row : {})
               : null

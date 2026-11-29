@@ -82,6 +82,8 @@ export interface UserStats {
     approved: number;
     completed: number;
   };
+  /** Every request on the user's found items, any status. */
+  incomingClaims: number;
   incomingPendingClaims: number;
   totalViews: number;
   savedItems: number;
