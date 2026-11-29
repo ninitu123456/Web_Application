@@ -38,7 +38,7 @@ function CategoryDonut({ rows }: { rows: Dashboard["categories"] }) {
         style={{ background: shares.background }}
         role="img"
         aria-label={shares.rows
-          .map((row) => `${row.label} ${row.percent}%`)
+          .map((row) => `${row.label}: ${row.count} bài đăng`)
           .join(", ")}
       >
         <span>
@@ -51,7 +51,7 @@ function CategoryDonut({ rows }: { rows: Dashboard["categories"] }) {
           <li key={row.label}>
             <i style={{ background: row.color }} />
             {row.label}
-            <strong>{row.percent}%</strong>
+            <strong>{number(row.count)}</strong>
           </li>
         ))}
       </ul>

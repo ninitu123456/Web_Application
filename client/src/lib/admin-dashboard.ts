@@ -42,7 +42,7 @@ export function monthlyPaths(rows: Month[], width: number, height: number) {
   };
 }
 
-/** Top four categories plus "Khác", as rounded percentages. */
+/** Top four categories plus "Khác", with post counts and ring segments. */
 export function categoryShares(rows: { name: string; count: number }[]) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   const sorted = [...rows]
