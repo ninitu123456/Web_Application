@@ -271,7 +271,7 @@ function Detail({ item }: { item: Item }) {
                 </span>
                 {isLost ? "Nơi có thể bị mất" : "Nơi nhặt được"}
               </dt>
-              <dd>{item.location?.name || `#${item.locationId}`}</dd>
+              <dd>{item.location?.name || "Chưa rõ địa điểm"}</dd>
             </div>
             <div>
               <dt>
@@ -327,6 +327,7 @@ function Detail({ item }: { item: Item }) {
                 <ReportButton
                   targetType="USER"
                   targetId={item.userId}
+                  targetName={item.owner.fullName}
                   label="Báo cáo"
                 />
               )}
@@ -443,6 +444,7 @@ function Detail({ item }: { item: Item }) {
                 <ReportButton
                   targetType="ITEM"
                   targetId={item.id}
+                  targetName={item.title}
                   label="Báo cáo tin"
                 />
                 {!item.owner && (

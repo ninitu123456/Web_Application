@@ -149,8 +149,8 @@ export async function uxRegressionCheck({
       `[data-notification-id="${row.notification_id}"]`,
     );
     await expect(card).toBeVisible();
-    await card.locator(".notification-open").focus();
-    await card.locator(".notification-open").press("Enter");
+    await card.locator(".acc-notice-open").focus();
+    await card.locator(".acc-notice-open").press("Enter");
     return Number(row.notification_id);
   }
   async function readState(id, value) {
@@ -497,7 +497,7 @@ export async function uxRegressionCheck({
     const legacyRow = page.locator(
       '[data-notification-id="' + legacy.insertId + '"]',
     );
-    await legacyRow.locator(".notification-open").click();
+    await legacyRow.locator(".acc-notice-open").click();
     await expect(page.getByRole("alert")).toBeVisible();
     assert.ok(new URL(page.url()).pathname === "/thong-bao");
     await readState(legacy.insertId, 0);

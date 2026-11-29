@@ -669,10 +669,6 @@ fieldset > small {
   cursor: pointer;
   font-size: 14px;
 }
-.claim-item-state {
-  font-size: 14px;
-  color: var(--muted);
-}
 dialog {
   border: 1px solid var(--line);
   padding: 0;
@@ -867,25 +863,6 @@ dialog .modal-inner > .section-heading .icon-button {
 .pre-wrap {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.notification-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-.notification-row.unread {
-  border-color: #c3ccdd;
-  background: #f8fbff;
-}
-.notification-row p {
-  margin: 14px 0 8px;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-.notification-row small {
-  font-size: 13px;
 }
 .report-actions {
   display: flex;
@@ -1137,10 +1114,8 @@ fieldset > small,
 .claim-card small,
 .proof .eyebrow,
 .proof summary,
-.claim-item-state,
 .modal-inner > p,
 .toast,
-.notification-row small,
 .report-button,
 .admin-sidebar .eyebrow,
 .admin-sidebar nav a,
@@ -1220,14 +1195,6 @@ textarea {
   }
 }
 @media (max-width: 520px) {
-  .notification-row {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 23px;
-  }
-  .notification-row .button {
-    align-self: flex-end;
-  }
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;

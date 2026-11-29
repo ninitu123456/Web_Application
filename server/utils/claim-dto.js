@@ -20,5 +20,8 @@ export function claimDto(claim) {
   if (claim.answers !== undefined) result.answers = claim.answers.map((row) => ({ questionId: id(row.question_id), position: Number(row.position), question: row.question, answer: row.answer }));
   if (claim.claimant_name !== undefined) result.claimant = { id: id(claim.claimant_id), fullName: claim.claimant_name };
   if (result.item && claim.item_is_hidden !== undefined) result.item.visibility = Number(claim.item_is_hidden) ? 'HIDDEN' : 'PUBLIC';
+  // Claimant list only: who found the item, and its first photo while the post stays public.
+  if (result.item && claim.owner_name !== undefined) result.owner = { id: id(claim.owner_id), fullName: claim.owner_name };
+  if (result.item && claim.item_image_url !== undefined) result.item.imageUrl = Number(claim.item_is_hidden) ? null : claim.item_image_url ?? null;
   return result;
 }

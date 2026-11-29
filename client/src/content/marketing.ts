@@ -37,13 +37,3 @@ export const HERO_CARDS: {
     className: "c3",
   },
 ];
-
-export const AI_BANNER = {
-  lost: { kind: "airpods" as ArtKind, surface: "wood", title: "AirPods Pro" },
-  found: {
-    kind: "airpods" as ArtKind,
-    surface: "linen",
-    title: "Hộp tai nghe trắng",
-  },
-  score: "96% trùng khớp",
-};

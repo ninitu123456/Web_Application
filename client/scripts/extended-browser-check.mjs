@@ -149,7 +149,7 @@ export async function extendedBrowserCheck({
     });
 
     // Full name saves through PATCH /users/me and immediately updates the shared account menu.
-    await page.goto(url + "/ho-so");
+    await page.goto(url + "/ho-so/cai-dat");
     // Wait for the profile's initial GET before typing into the controlled form.
     await page.waitForLoadState("networkidle");
     await page
@@ -222,16 +222,14 @@ export async function extendedBrowserCheck({
     await expect(
       page.locator('.header a[href="/thong-bao"] .header-count'),
     ).toBeVisible();
-    await expect(
-      page.locator(".notification-row.unread").first(),
-    ).toBeVisible();
+    await expect(page.locator(".acc-notice.unread").first()).toBeVisible();
     const [[beforeSingleRead]] = await query(
       pool,
       "SELECT COUNT(*) AS total FROM notifications WHERE user_id=? AND is_read=FALSE",
       [owner.id],
     );
     await page
-      .locator(".notification-row.unread")
+      .locator(".acc-notice.unread")
       .first()
       .getByRole("button", { name: "Đánh dấu đã đọc", exact: true })
       .click();
@@ -273,9 +271,11 @@ export async function extendedBrowserCheck({
     await page.goto(`${url}/do-vat/${notificationItem.id}?tab=claims`);
     await report(page, "Báo cáo yêu cầu này", "Kiểm tra báo cáo Claim");
     await page.goto(url + "/bao-cao-cua-toi");
+    // The reporter sees the item's name, never the report or item ID.
     await expect(
-      page.getByText(`Báo cáo #${itemReport.id}`, { exact: true }),
+      page.locator(".acc-table").getByText(reportItem.title, { exact: true }),
     ).toBeVisible();
+    await expect(page.getByText(`Báo cáo #${itemReport.id}`)).toHaveCount(0);
     const ownReports = await request(
       page,
       userToken,
@@ -745,7 +745,7 @@ export async function extendedBrowserCheck({
     // Suspension immediately affects JWT access; reactivation restores login. Self-change stays disabled.
     // Keep the signed-in page mounted to exercise the existing focus refresh,
     // rather than racing it against a new document's initial identity request.
-    await page.goto(url + "/ho-so");
+    await page.goto(url + "/ho-so/cai-dat");
     await expect(page.getByLabel("Họ và tên", { exact: true })).toBeVisible();
     await adminPage.goto(`${url}/quan-tri/nguoi-dung/${admin.id}`);
     await expect(

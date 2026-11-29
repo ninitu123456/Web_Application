@@ -12,6 +12,7 @@ const pageFields = { page: queryNumber.default(1), limit: queryNumber.pipe(z.num
 const safeOffset = (value) => Number.isSafeInteger((value.page - 1) * value.limit);
 export const workflowId = (value) => parse(queryNumber, value);
 export const pagination = (query) => parse(z.strictObject(pageFields).refine(safeOffset), query);
+export const myReportQuery = (query) => parse(z.strictObject({ ...pageFields, stage: z.enum(['active', 'done']).optional() }).refine(safeOffset), query);
 export const reportQuery = (query) => parse(z.strictObject({ ...pageFields, status: z.enum(['PENDING', 'REVIEWING', 'RESOLVED', 'DISMISSED']).optional() }).refine(safeOffset), query);
 export const createReportInput = (body) => parse(z.strictObject({
   targetType: z.enum(['ITEM', 'USER', 'CLAIM']), targetId: id,

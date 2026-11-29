@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import { api, errorText, invalidate } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -64,6 +70,7 @@ export function HandoverPanel({
   openForm = 0,
   revision = 0,
   onChanged,
+  actions,
 }: {
   claimId: number;
   role: "OWNER" | "CLAIMANT";
@@ -71,10 +78,13 @@ export function HandoverPanel({
   ownerName?: string;
   claimantName?: string;
   readOnly?: boolean;
-  variant?: "panel" | "chat";
+  /** "embedded": inside a claim card that already shows the item and a stepper. */
+  variant?: "panel" | "chat" | "embedded";
   openForm?: number;
   revision?: number;
   onChanged?: (change: HandoverChange, handover: Handover) => void;
+  /** Extra buttons for the status box, e.g. a link to the chat. Embedded only. */
+  actions?: ReactNode;
 }) {
   const { user } = useAuth();
   const [refresh, setRefresh] = useState(0);
@@ -245,7 +255,10 @@ export function HandoverPanel({
       setReason("");
     }
   }
-  const className = `handover-panel handover-flow${variant === "chat" ? " handover-chat" : ""}`;
+  const embedded = variant === "embedded";
+  const className = embedded
+    ? "handover-panel handover-embedded"
+    : `handover-panel handover-flow${variant === "chat" ? " handover-chat" : ""}`;
   if (!handover)
     return (
       <section
@@ -280,32 +293,57 @@ export function HandoverPanel({
   };
   const submitLabel =
     role === "OWNER" ? "Tôi đã giao đồ" : "Tôi đã nhận được đồ";
+  const scheduleButton = canSchedule ? (
+    <Button
+      variant={embedded && !appointment ? "primary" : "secondary"}
+      disabled={busy}
+      aria-expanded={editing}
+      onClick={() => {
+        setAt(localInput(appointment?.at));
+        setPlace(appointment?.place ?? "");
+        setEditing((value) => !value);
+      }}
+    >
+      <Icon name="calendar" />
+      {appointment ? "Đổi lịch hẹn" : "Đề xuất lịch hẹn"}
+    </Button>
+  ) : null;
+  // Embedded cards phrase the status as the next thing to do.
+  const nextTitle =
+    view!.completed || view!.disputed || view!.count
+      ? view!.title
+      : !appointment
+        ? "Bước tiếp theo: hẹn lịch nhận đồ"
+        : appointment.status === "ACCEPTED"
+          ? "Đã chốt lịch hẹn · gặp nhau và xác nhận"
+          : "Bước tiếp theo: chốt lịch hẹn";
   return (
     <section
       className={className}
       aria-label="Bàn giao đồ vật"
       aria-busy={busy}
     >
-      <header className="handover-heading">
-        <span className="handover-icon">
-          <Icon name={view!.completed ? "check" : "box"} />
-        </span>
-        <div>
-          <h3>Bàn giao đồ vật</h3>
-          <p className="muted">
-            {participant
-              ? `Bạn là ${role === "OWNER" ? "người giao" : "người nhận"}`
-              : "Thông tin bàn giao"}{" "}
-            · Yêu cầu #{claimId}
-          </p>
-        </div>
-        <span
-          className={`badge ${view!.completed ? "status-returned" : "status-claim_pending"}`}
-        >
-          {view!.completed ? "Đã hoàn tất" : `${view!.count}/2 bên xác nhận`}
-        </span>
-      </header>
-      {info && (
+      {!embedded && (
+        <header className="handover-heading">
+          <span className="handover-icon">
+            <Icon name={view!.completed ? "check" : "box"} />
+          </span>
+          <div>
+            <h3>Bàn giao đồ vật</h3>
+            <p className="muted">
+              {participant
+                ? `Bạn là ${role === "OWNER" ? "người giao" : "người nhận"}`
+                : "Thông tin bàn giao"}
+            </p>
+          </div>
+          <span
+            className={`badge ${view!.completed ? "status-returned" : "status-claim_pending"}`}
+          >
+            {view!.completed ? "Đã hoàn tất" : `${view!.count}/2 bên xác nhận`}
+          </span>
+        </header>
+      )}
+      {!embedded && info && (
         <div className="handover-item-summary">
           <div className="handover-item-image">
             <ItemImage
@@ -316,7 +354,7 @@ export function HandoverPanel({
           </div>
           <div>
             <strong>{info.title}</strong>
-            <p className="muted">Bài đăng #{info.id}</p>
+            {info.category && <p className="muted">{info.category}</p>}
           </div>
           {info.visibility !== "HIDDEN" && (
             <Link className="handover-item-link" to={`/do-vat/${info.id}`}>
@@ -325,35 +363,37 @@ export function HandoverPanel({
           )}
         </div>
       )}
-      <ol className="handover-steps" aria-label="Tiến trình bàn giao">
-        {view!.steps.map((step, index) => (
-          <li
-            key={step.label}
-            className={step.state}
-            aria-current={step.state === "current" ? "step" : undefined}
-          >
-            <span className="handover-step-dot" aria-hidden="true">
-              {step.state === "done" ? (
-                <Icon name="check" width="16" height="16" />
-              ) : (
-                index + 1
-              )}
-            </span>
-            <span>
-              {step.label}
-              <small>
-                {step.state === "done"
-                  ? "Đã hoàn thành"
-                  : view!.completed
-                    ? "Chưa có xác nhận được lưu"
-                    : step.state === "current"
-                      ? "Đang chờ"
-                      : "Chưa thực hiện"}
-              </small>
-            </span>
-          </li>
-        ))}
-      </ol>
+      {!embedded && (
+        <ol className="handover-steps" aria-label="Tiến trình bàn giao">
+          {view!.steps.map((step, index) => (
+            <li
+              key={step.label}
+              className={step.state}
+              aria-current={step.state === "current" ? "step" : undefined}
+            >
+              <span className="handover-step-dot" aria-hidden="true">
+                {step.state === "done" ? (
+                  <Icon name="check" width="16" height="16" />
+                ) : (
+                  index + 1
+                )}
+              </span>
+              <span>
+                {step.label}
+                <small>
+                  {step.state === "done"
+                    ? "Đã hoàn thành"
+                    : view!.completed
+                      ? "Chưa có xác nhận được lưu"
+                      : step.state === "current"
+                        ? "Đang chờ"
+                        : "Chưa thực hiện"}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
       <div
         className={`handover-outcome${view!.completed ? " success" : view!.disputed ? " warning" : ""}`}
         role="status"
@@ -363,7 +403,7 @@ export function HandoverPanel({
           name={view!.completed ? "check" : view!.disputed ? "alert" : "clock"}
         />
         <div>
-          <strong>{view!.title}</strong>
+          <strong>{embedded ? nextTitle : view!.title}</strong>
           <p>
             {view!.legacy
               ? "Hệ thống đã ghi nhận hoàn tất, nhưng chưa có đủ dữ liệu xác nhận của từng bên."
@@ -377,9 +417,17 @@ export function HandoverPanel({
                       ? `Bạn đã xác nhận ${role === "OWNER" ? "giao đồ" : "nhận được đồ"}. Đang chờ ${role === "OWNER" ? "người nhận" : "người giao"} xác nhận.`
                       : view!.count
                         ? `Bên còn lại đã xác nhận. Chỉ bấm xác nhận sau khi bạn đã ${role === "OWNER" ? "giao đồ" : "nhận được đồ"}.`
-                        : "Mỗi bên xác nhận phần việc của mình sau khi trao đồ. Bàn giao chỉ hoàn tất khi đủ hai xác nhận."}
+                        : embedded && !appointment
+                          ? "Hai bên chọn thời gian, địa điểm công cộng trong trường. Sau khi nhận, mỗi bên tự xác nhận."
+                          : "Mỗi bên xác nhận phần việc của mình sau khi trao đồ. Bàn giao chỉ hoàn tất khi đủ hai xác nhận."}
           </p>
         </div>
+        {embedded && (scheduleButton || actions) && (
+          <div className="handover-next-actions">
+            {scheduleButton}
+            {actions}
+          </div>
+        )}
       </div>
       {view!.count === 2 && !view!.completed && (
         <Button
@@ -434,103 +482,91 @@ export function HandoverPanel({
           );
         })}
       </div>
-      <div className="handover-appointment">
-        <div className="handover-appointment-title">
-          <Icon name="calendar" width="18" height="18" />
-          <strong>Lịch hẹn bàn giao</strong>
-          {appointment && (
-            <span
-              className={`badge ${appointment.status === "ACCEPTED" ? "status-claimed" : "status-claim_pending"}`}
-            >
-              {appointment.status === "ACCEPTED"
-                ? "Đã chốt"
-                : appointment.proposedBy === myId && participant
-                  ? "Chờ bên còn lại đồng ý"
-                  : participant
-                    ? "Chờ bạn đồng ý"
-                    : "Chờ đồng ý"}
-            </span>
+      {(!embedded || appointment || (editing && canSchedule)) && (
+        <div className="handover-appointment">
+          <div className="handover-appointment-title">
+            <Icon name="calendar" width="18" height="18" />
+            <strong>Lịch hẹn bàn giao</strong>
+            {appointment && (
+              <span
+                className={`badge ${appointment.status === "ACCEPTED" ? "status-claimed" : "status-claim_pending"}`}
+              >
+                {appointment.status === "ACCEPTED"
+                  ? "Đã chốt"
+                  : appointment.proposedBy === myId && participant
+                    ? "Chờ bên còn lại đồng ý"
+                    : participant
+                      ? "Chờ bạn đồng ý"
+                      : "Chờ đồng ý"}
+              </span>
+            )}
+          </div>
+          {appointment ? (
+            <dl>
+              <div>
+                <dt>Thời gian</dt>
+                <dd>
+                  <time dateTime={appointment.at}>{when(appointment.at)}</time>
+                </dd>
+              </div>
+              <div>
+                <dt>Địa điểm</dt>
+                <dd>{appointment.place}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="muted">
+              Chưa có lịch hẹn được lưu. Hai bên có thể đề xuất nơi gặp công
+              cộng trong trường.
+            </p>
+          )}
+          {canAct &&
+            appointment?.status === "PROPOSED" &&
+            appointment.proposedBy !== myId && (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    "/appointment/accept",
+                    "PATCH",
+                    undefined,
+                    "Đã chốt lịch hẹn.",
+                    "accepted",
+                  )
+                }
+              >
+                <Icon name="check" /> Đồng ý lịch hẹn
+              </Button>
+            )}
+          {!embedded && scheduleButton}
+          {editing && canSchedule && (
+            <form className="handover-form" onSubmit={propose}>
+              <Input
+                label="Thời gian"
+                type="datetime-local"
+                value={at}
+                min={localInput(new Date().toISOString())}
+                onChange={(e) => setAt(e.target.value)}
+                required
+                disabled={busy}
+              />
+              <Input
+                label="Địa điểm"
+                value={place}
+                maxLength={200}
+                placeholder="Ví dụ: Sảnh tòa A, cạnh quầy bảo vệ"
+                onChange={(e) => setPlace(e.target.value)}
+                required
+                disabled={busy}
+              />
+              <Button disabled={busy}>
+                {busy ? "Đang gửi…" : "Gửi lịch hẹn"}
+              </Button>
+            </form>
           )}
         </div>
-        {appointment ? (
-          <dl>
-            <div>
-              <dt>Thời gian</dt>
-              <dd>
-                <time dateTime={appointment.at}>{when(appointment.at)}</time>
-              </dd>
-            </div>
-            <div>
-              <dt>Địa điểm</dt>
-              <dd>{appointment.place}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="muted">
-            Chưa có lịch hẹn được lưu. Hai bên có thể đề xuất nơi gặp công cộng
-            trong trường.
-          </p>
-        )}
-        {canAct &&
-          appointment?.status === "PROPOSED" &&
-          appointment.proposedBy !== myId && (
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  "/appointment/accept",
-                  "PATCH",
-                  undefined,
-                  "Đã chốt lịch hẹn.",
-                  "accepted",
-                )
-              }
-            >
-              <Icon name="check" /> Đồng ý lịch hẹn
-            </Button>
-          )}
-        {canSchedule && (
-          <Button
-            variant="secondary"
-            disabled={busy}
-            aria-expanded={editing}
-            onClick={() => {
-              setAt(localInput(appointment?.at));
-              setPlace(appointment?.place ?? "");
-              setEditing((value) => !value);
-            }}
-          >
-            <Icon name="calendar" />
-            {appointment ? "Đổi lịch hẹn" : "Đề xuất lịch hẹn"}
-          </Button>
-        )}
-        {editing && canSchedule && (
-          <form className="handover-form" onSubmit={propose}>
-            <Input
-              label="Thời gian"
-              type="datetime-local"
-              value={at}
-              min={localInput(new Date().toISOString())}
-              onChange={(e) => setAt(e.target.value)}
-              required
-              disabled={busy}
-            />
-            <Input
-              label="Địa điểm"
-              value={place}
-              maxLength={200}
-              placeholder="Ví dụ: Sảnh tòa A, cạnh quầy bảo vệ"
-              onChange={(e) => setPlace(e.target.value)}
-              required
-              disabled={busy}
-            />
-            <Button disabled={busy}>
-              {busy ? "Đang gửi…" : "Gửi lịch hẹn"}
-            </Button>
-          </form>
-        )}
-      </div>
+      )}
       {handover.dispute && (
         <p className="notice">
           {view!.disputed

@@ -13,6 +13,8 @@ export interface Conversation {
   peer: { id: string; fullName: string };
   lastMessage: string | null;
   lastMessageAt: string | null;
+  /** Who wrote the last message; absent on older servers. */
+  lastSenderId?: string | null;
   unreadCount: number;
 }
 export interface Message {

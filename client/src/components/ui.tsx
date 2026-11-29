@@ -14,6 +14,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { errorText } from "../lib/api";
 import type { Item, PaginationData } from "../lib/types";
@@ -151,17 +152,29 @@ export function ItemImage({
       aria-label={`${title} — chưa có ảnh`}
       className="image-fallback"
     >
-      <ItemArt kind={artFor(category)[0]} surface={artFor(category)[1]} />
+      <ItemArt
+        kind={artFor(category, title)[0]}
+        surface={artFor(category, title)[1]}
+      />
     </div>
   );
 }
-export function ItemCard({ item, note }: { item: Item; note?: string }) {
+export function ItemCard({
+  item,
+  note,
+  footer,
+}: {
+  item: Item;
+  note?: string;
+  /** Replaces the arrow link at the bottom right, e.g. "Lưu 2 ngày trước". */
+  footer?: string;
+}) {
   const location = useLocation();
   const state =
     location.pathname === "/kham-pha"
       ? { exploreFrom: `/kham-pha${location.search}` }
       : undefined;
-  const place = item.location?.name || `Địa điểm #${item.locationId}`;
+  const place = item.location?.name || "Chưa rõ địa điểm";
   return (
     <article className="item-card">
       <Link
@@ -198,14 +211,18 @@ export function ItemCard({ item, note }: { item: Item; note?: string }) {
         {note && <p className="card-note">{note}</p>}
         <div className="card-bottom">
           <StatusBadge status={item.status} group="item" />
-          <Link
-            className="card-go"
-            aria-label={`Xem ${item.title}`}
-            to={`/do-vat/${item.id}`}
-            state={state}
-          >
-            <Icon name="external" width="18" height="18" />
-          </Link>
+          {footer ? (
+            <small className="card-footer-note">{footer}</small>
+          ) : (
+            <Link
+              className="card-go"
+              aria-label={`Xem ${item.title}`}
+              to={`/do-vat/${item.id}`}
+              state={state}
+            >
+              <Icon name="external" width="18" height="18" />
+            </Link>
+          )}
         </div>
       </div>
     </article>
@@ -333,7 +350,8 @@ export function Modal({
       previous?.focus();
     };
   }, []);
-  return (
+  // Portaled so a dialog opened from a collapsible menu stays visible when the menu closes.
+  return createPortal(
     <dialog
       className={className}
       ref={dialog}
@@ -360,7 +378,8 @@ export function Modal({
         </div>
         {children}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 export function ConfirmDialog({

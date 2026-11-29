@@ -6,10 +6,13 @@ import { Button, Input, Modal, Textarea, useToast } from "./ui";
 export function ReportButton({
   targetType,
   targetId,
+  targetName,
   label = "Báo cáo vi phạm",
 }: {
   targetType: ReportTarget;
   targetId: number;
+  /** What the user sees as the target: item title, person or claimed item. */
+  targetName?: string;
   label?: string;
 }) {
   const { user } = useAuth();
@@ -27,6 +30,7 @@ export function ReportButton({
         <ReportModal
           targetType={targetType}
           targetId={targetId}
+          targetName={targetName}
           close={() => setOpen(false)}
         />
       )}
@@ -36,10 +40,12 @@ export function ReportButton({
 function ReportModal({
   targetType,
   targetId,
+  targetName,
   close,
 }: {
   targetType: ReportTarget;
   targetId: number;
+  targetName?: string;
   close: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -87,13 +93,20 @@ function ReportModal({
       <p className="muted">
         Đối tượng:{" "}
         {targetType === "ITEM"
-          ? "Bài đăng"
+          ? "bài đăng"
           : targetType === "USER"
-            ? "Tài khoản"
-            : "Yêu cầu nhận đồ"}{" "}
-        #{targetId}. Báo cáo sẽ được quản trị viên xem xét; việc gửi báo cáo
-        không tự động đóng bài, thay đổi yêu cầu nhận đồ hoặc đình chỉ tài
-        khoản.
+            ? "tài khoản"
+            : "yêu cầu nhận đồ"}
+        {targetName ? (
+          <>
+            {" "}
+            <strong>{targetName}</strong>
+          </>
+        ) : (
+          " này"
+        )}
+        . Báo cáo sẽ được quản trị viên xem xét; việc gửi báo cáo không tự động
+        đóng bài, thay đổi yêu cầu nhận đồ hoặc đình chỉ tài khoản.
       </p>
       <form onSubmit={submit}>
         <Input

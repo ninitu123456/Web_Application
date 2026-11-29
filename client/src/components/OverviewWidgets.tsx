@@ -1,15 +1,12 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../lib/auth";
 import { useResource } from "../lib/hooks";
 import type { Conversation } from "../lib/chat";
 import type { Item, SuggestionsData } from "../lib/types";
+import { initial } from "./AccountShell";
 import { Icon } from "./Icon";
 import { ItemImage } from "./ui";
 
-const BAND: Record<string, string> = {
-  VERY_HIGH: "Rất giống",
-  HIGH: "Khá giống",
-  MEDIUM: "Có thể liên quan",
-};
 /** Best AI match for the user's newest open LOST post. */
 export function AiFoundCard({ items }: { items: Item[] }) {
   const lost = items.find(
@@ -23,34 +20,48 @@ export function AiFoundCard({ items }: { items: Item[] }) {
   const data = result.data?.data;
   const best = data?.visual[0] ?? data?.information[0];
   return (
-    <section className="v3-card ai-found-card" aria-labelledby="ai-found-title">
+    <section className="acc-card acc-ai" aria-labelledby="ai-found-title">
       <h2 id="ai-found-title">
-        <Icon name="sparkle" width="18" height="18" /> AI vừa tìm thấy
+        <Icon name="sparkle" width="18" height="18" /> AI gợi ý cho bạn
       </h2>
       {result.loading ? (
         <p className="muted" role="status">
           Đang so khớp…
         </p>
       ) : best ? (
-        <Link className="ai-found-row" to={`/do-vat/${best.item.id}`}>
-          <span className="ai-found-thumb">
-            <ItemImage
-              src={best.item.images[0]?.url}
-              title={best.item.title}
-              category={best.item.category?.name}
-            />
-          </span>
-          <span>
-            <strong>{best.item.title}</strong>
-            <small>
-              {best.similarityBand
-                ? BAND[best.similarityBand]
-                : "Trùng thông tin"}{" "}
-              với “{lost.title}” · {best.item.location?.name}
-            </small>
-          </span>
-          <Icon name="arrow" width="16" height="16" />
-        </Link>
+        <>
+          <div className="acc-ai-pair" aria-hidden="true">
+            <span className="acc-ai-thumb">
+              <ItemImage
+                src={lost.images[0]?.url}
+                title={lost.title}
+                category={lost.category?.name}
+              />
+            </span>
+            <span className="acc-ai-link">
+              <b>Có thể trùng</b>
+              <small>với tin của bạn</small>
+            </span>
+            <span className="acc-ai-thumb">
+              <ItemImage
+                src={best.item.images[0]?.url}
+                title={best.item.title}
+                category={best.item.category?.name}
+              />
+            </span>
+          </div>
+          <p>
+            <strong>{best.item.title}</strong> vừa được đăng
+            {best.item.location?.name ? ` ở ${best.item.location.name}` : ""},
+            giống tin <strong>{lost.title}</strong> của bạn.
+          </p>
+          <Link
+            className="button secondary acc-block"
+            to={`/do-vat/${lost.id}?tab=matches#suggestions-title`}
+          >
+            Xem gợi ý
+          </Link>
+        </>
       ) : (
         <p className="muted">
           Chưa có tin Nhặt được nào giống “{lost.title}”. FindIt sẽ tiếp tục so
@@ -61,18 +72,22 @@ export function AiFoundCard({ items }: { items: Item[] }) {
   );
 }
 
-const ago = (value: string | null) => {
+/** "10:39" today, "28/11" before. */
+export function shortTime(value: string | null) {
   if (!value) return "";
-  const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
-  if (minutes < 1) return "vừa xong";
-  if (minutes < 60) return `${minutes} phút`;
-  if (minutes < 1440) return `${Math.round(minutes / 60)} giờ`;
-  return new Date(value).toLocaleDateString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-  });
-};
+  const date = new Date(value);
+  return date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+}
+export function previewText(chat: Conversation, myId?: number | string) {
+  if (!chat.lastMessage) return "Bắt đầu cuộc trò chuyện";
+  return chat.lastSenderId != null && chat.lastSenderId === String(myId)
+    ? `Bạn: ${chat.lastMessage}`
+    : chat.lastMessage;
+}
 export function RecentChats({ revision }: { revision: number }) {
+  const { user } = useAuth();
   const result = useResource<Conversation[]>(
     "/conversations",
     { limit: 3 },
@@ -81,12 +96,12 @@ export function RecentChats({ revision }: { revision: number }) {
   const rows = result.data?.data ?? [];
   return (
     <section
-      className="v3-card recent-chats"
+      className="acc-card acc-chats"
       aria-labelledby="recent-chats-title"
     >
-      <div className="section-row">
+      <div className="acc-card-head">
         <h2 id="recent-chats-title">Tin nhắn gần đây</h2>
-        <Link className="link-more" to="/tin-nhan">
+        <Link className="acc-link" to="/tin-nhan">
           Xem tất cả
         </Link>
       </div>
@@ -96,19 +111,25 @@ export function RecentChats({ revision }: { revision: number }) {
             <li key={chat.id}>
               <Link to={`/tin-nhan?hoi-thoai=${chat.id}`}>
                 <span className="avatar" aria-hidden="true">
-                  {chat.peer.fullName
-                    .trim()
-                    .slice(0, 1)
-                    .toLocaleUpperCase("vi")}
+                  {initial(chat.peer.fullName)}
                 </span>
-                <span className="recent-body">
-                  <strong>{chat.peer.fullName}</strong>
-                  <small>{chat.lastMessage || "Bắt đầu cuộc trò chuyện"}</small>
+                <span className="acc-chat-body">
+                  <span className="acc-chat-top">
+                    <strong>{chat.peer.fullName}</strong>
+                    <small>{shortTime(chat.lastMessageAt)}</small>
+                  </span>
+                  <small className="acc-ellipsis">
+                    {previewText(chat, user?.id)}
+                  </small>
                 </span>
-                <span className="recent-meta">
-                  <small>{ago(chat.lastMessageAt)}</small>
-                  {chat.unreadCount > 0 && <i aria-label="Chưa đọc" />}
-                </span>
+                {chat.unreadCount > 0 && (
+                  <b
+                    className="acc-badge unread"
+                    aria-label={`${chat.unreadCount} chưa đọc`}
+                  >
+                    {chat.unreadCount}
+                  </b>
+                )}
               </Link>
             </li>
           ))}
@@ -122,7 +143,7 @@ export function RecentChats({ revision }: { revision: number }) {
   );
 }
 
-/** One-line status under each of the user's own cards. */
+/** One-line status under each of the user's own items. */
 export function itemProgress(item: Item) {
   switch (item.status) {
     case "CLAIM_PENDING":
@@ -135,7 +156,7 @@ export function itemProgress(item: Item) {
       return "Đã đóng tin";
     default:
       return item.type === "LOST"
-        ? "Đang tìm, AI so khớp mỗi ngày"
+        ? "AI đang so khớp với tin mới mỗi ngày"
         : "Đang chờ chủ nhận";
   }
 }
