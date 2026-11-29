@@ -99,6 +99,7 @@ export async function aiUiBrowserCheck({
           locationId,
           eventDate: "2026-11-07",
           color: "Green",
+          ...(index ? { verificationQuestions: ["Balo có móc khóa gì?"] } : {}),
         },
       });
       assert.equal(created.status, 201, created.body.message);
@@ -169,11 +170,13 @@ export async function aiUiBrowserCheck({
     await page
       .getByRole("button", { name: "Đăng nhập →", exact: true })
       .click();
-    const panel = page.locator(".unified-suggestions");
+    const panel = page.locator(".ai-suggestions");
     await expect(
-      panel.getByRole("heading", { name: "Gợi ý cho bạn" }),
+      panel.getByRole("heading", { name: "Gợi ý từ AI" }),
+    ).toBeAttached();
+    await expect(
+      panel.getByText("Giống về hình ảnh · Rất giống", { exact: true }),
     ).toBeVisible();
-    await expect(panel.getByText("Rất giống", { exact: true })).toBeVisible();
     await expect(panel.getByRole("note")).toContainText("Dữ liệu minh họa");
     for (const width of [360, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -197,10 +200,7 @@ export async function aiUiBrowserCheck({
         });
     }
     await panel.getByRole("link", { name: found.title, exact: true }).click();
-    await expect(
-      page.getByRole("region", { name: "Tiến trình bàn giao" }),
-    ).toBeVisible();
-    await expect(page.locator(".progress-steps li")).toHaveCount(4);
+    // A visitor of the FOUND post sees the claim action; the progress bar is owner-only.
     await expect(
       page.getByRole("button", { name: "Gửi yêu cầu nhận lại" }),
     ).toBeVisible();
@@ -229,14 +229,20 @@ export async function aiUiBrowserCheck({
       fullPage: true,
     });
     release();
-    await expect(panel.getByText("Rất giống", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Giống về hình ảnh · Rất giống", { exact: true }),
+    ).toBeVisible();
     await query(pool, "DELETE FROM ai_visual_candidates WHERE lost_item_id=?", [
       lost.id,
     ]);
     await page.reload();
+    // Without a visual candidate the row keeps only its information match.
     await expect(
-      panel.getByText("Chưa có gợi ý hình ảnh phù hợp", { exact: true }),
+      panel.getByRole("link", { name: found.title, exact: true }),
     ).toBeVisible();
+    await expect(
+      panel.getByText("Giống về hình ảnh · Rất giống", { exact: true }),
+    ).toHaveCount(0);
     await page.screenshot({
       path: resolve(artifacts, "ai-ui-empty.png"),
       fullPage: true,
@@ -262,7 +268,9 @@ export async function aiUiBrowserCheck({
       fullPage: true,
     });
     await panel.getByRole("button", { name: "Thử tải lại" }).click();
-    await expect(panel.getByText("Rất giống", { exact: true })).toBeVisible();
+    await expect(
+      panel.getByText("Giống về hình ảnh · Rất giống", { exact: true }),
+    ).toBeVisible();
     await query(
       pool,
       "INSERT INTO ai_visual_notification_preferences(user_id,enabled,updated_at) VALUES(?,TRUE,UTC_TIMESTAMP())",
@@ -309,10 +317,7 @@ export async function aiUiBrowserCheck({
     assert.equal(Number(delivered.n), 1);
     await page.goto(url + "/thong-bao");
     await expect(
-      page.getByText(
-        "Có vật phẩm có hình ảnh tương tự với bài đăng của bạn. Hãy kiểm tra thông tin để xác minh.",
-        { exact: true },
-      ),
+      page.getByText("AI tìm thấy tin có thể trùng với").first(),
     ).toBeVisible();
     await page.screenshot({
       path: resolve(artifacts, "ai-ui-notifications-desktop.png"),

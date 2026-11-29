@@ -26,6 +26,8 @@ export async function adminRefreshCheck({ page, url, artifacts, reportId }) {
     "data-tooltip",
     /thao tác/,
   );
+  // The focused column's tooltip sits over the summary link; leave the chart first.
+  await page.locator(".adm-column button").last().blur();
   await page.getByText("Xem bảng số liệu", { exact: true }).click();
   await expect(page.locator(".admin-data-table table")).toBeVisible();
   await page.screenshot({

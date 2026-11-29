@@ -84,17 +84,20 @@ export async function featureBrowserCheck({
     await login(b, emailB, passwordB);
     await a.goto(`${url}/tin-nhan?hoi-thoai=${conversation}`);
     await b.goto(`${url}/tin-nhan?hoi-thoai=${conversation}`);
-    await expect(a.getByText("Đã kết nối", { exact: true })).toBeVisible();
-    await expect(b.getByText("Đã kết nối", { exact: true })).toBeVisible();
+    // A live socket shows no status; only "Đang kết nối lại…" is ever displayed.
+    for (const page of [a, b]) {
+      await expect(page.getByLabel("Tin nhắn", { exact: true })).toBeVisible();
+      await expect(page.getByText(/Đang kết nối lại/)).toHaveCount(0);
+    }
     await a.getByLabel("Tin nhắn", { exact: true }).fill("Xin chào từ desktop");
-    await a.getByRole("button", { name: "Gửi", exact: true }).click();
+    await a.getByRole("button", { name: "Gửi tin nhắn", exact: true }).click();
     await expect(
       b.locator(".chat-bubble p", { hasText: "Xin chào từ desktop" }),
     ).toBeVisible();
     await b
       .getByLabel("Tin nhắn", { exact: true })
       .fill("<img src=x onerror=alert(1)>");
-    await b.getByRole("button", { name: "Gửi", exact: true }).click();
+    await b.getByRole("button", { name: "Gửi tin nhắn", exact: true }).click();
     await expect(
       b.locator(".chat-bubble.mine p", {
         hasText: "<img src=x onerror=alert(1)>",

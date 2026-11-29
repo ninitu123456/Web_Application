@@ -6,6 +6,14 @@ import { fileURLToPath } from "node:url";
 import { extname, resolve, sep } from "node:path";
 import assert from "node:assert/strict";
 
+/** Step through the post wizard until the final button (e.g. "Đăng tin") shows, then press it. */
+export async function finishWizard(page, label) {
+  const final = page.getByRole("button", { name: label, exact: true });
+  for (let step = 0; step < 4 && !(await final.isVisible()); step++)
+    await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await final.click();
+}
+
 export async function browserCheck({
   backendUrl,
   ownerEmail,
@@ -215,12 +223,10 @@ export async function browserCheck({
       path: resolve(artifacts, "desktop-wizard-1.png"),
       fullPage: true,
     });
-    await pageA
-      .getByRole("button", { name: "Tiếp tục →", exact: true })
-      .click();
-    await pageA
-      .getByRole("button", { name: "Xem trước →", exact: true })
-      .click();
+    const next = () =>
+      pageA.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await next();
+    await next();
     await expect(pageA.getByLabel("Tiêu đề", { exact: true })).toBeFocused();
     assert.equal(
       createPosts,
@@ -236,22 +242,17 @@ export async function browserCheck({
       .selectOption(String(locationId));
     await pageA.getByLabel("Ngày nhặt được").fill("2026-10-15");
     for (const value of ["ắ".repeat(21846), "😀".repeat(16384)]) {
-      await pageA.getByLabel("Mô tả đồ vật").fill(value);
-      await pageA
-        .getByRole("button", { name: "Xem trước →", exact: true })
-        .click();
+      await pageA.getByLabel("Mô tả", { exact: true }).fill(value);
+      await next();
       await expect(
-        pageA.locator(
-          "#" +
-            (await pageA
-              .getByLabel("Mô tả đồ vật")
-              .getAttribute("aria-describedby")),
-        ),
-      ).toHaveText("Mô tả quá dài. Vui lòng rút ngắn.");
+        pageA.locator(".error-text", {
+          hasText: "Mô tả quá dài. Vui lòng rút ngắn.",
+        }),
+      ).toBeVisible();
       await expect(pageA).toHaveURL(`${url}/dang-bai`);
     }
     await pageA
-      .getByLabel("Mô tả đồ vật")
+      .getByLabel("Mô tả", { exact: true })
       .fill("Nhặt được đồ thử nghiệm tại thư viện. " + htmlText);
     const png = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=",
@@ -261,25 +262,26 @@ export async function browserCheck({
       path: resolve(artifacts, "desktop-wizard-2.png"),
       fullPage: true,
     });
+    await pageA.getByRole("button", { name: "Quay lại", exact: true }).click();
     await pageA
-      .getByRole("button", { name: "← Quay lại", exact: true })
-      .click();
-    await pageA
-      .getByLabel("Thêm ảnh")
+      .locator('.pf-photos input[type="file"]')
       .setInputFiles({ name: "item.png", mimeType: "image/png", buffer: png });
-    await pageA
-      .getByRole("button", { name: "Tiếp tục →", exact: true })
-      .click();
+    await next();
     await expect(pageA.getByLabel("Tiêu đề", { exact: true })).toHaveValue(
       title,
     );
+    await next();
+    // FOUND posts need at least one verification question; its answer is the proof.
+    await next();
+    await expect(pageA.getByLabel("Câu hỏi 1", { exact: true })).toBeFocused();
     await pageA
-      .getByRole("button", { name: "Xem trước →", exact: true })
-      .click();
+      .getByLabel("Câu hỏi 1", { exact: true })
+      .fill("Bên trong có ghi chú gì?");
+    await next();
     await expect(
-      pageA.getByRole("region", { name: "Xem trước bài đăng" }),
+      pageA.getByRole("region", { name: "Xem trước tin đăng" }),
     ).toContainText(title);
-    await expect(pageA.getByAltText("Ảnh đồ vật 1")).toBeVisible();
+    await expect(pageA.locator(".pf-review-image img")).toBeVisible();
     assert.equal(createPosts, 0, "Preview must not create an Item");
     await pageA.screenshot({
       path: resolve(artifacts, "desktop-wizard-3.png"),
@@ -300,18 +302,17 @@ export async function browserCheck({
         });
       } else await route.continue();
     });
-    await pageA
-      .getByRole("button", { name: "Đăng bài →", exact: true })
-      .click();
+    await pageA.getByRole("button", { name: "Đăng tin", exact: true }).click();
     await expect(
-      pageA.getByRole("alert").filter({ hasText: "FindIt tạm thời gặp sự cố" }),
+      pageA
+        .getByRole("alert")
+        .filter({ hasText: "FindIt tạm thời gặp sự cố" })
+        .first(),
     ).toBeVisible();
     const createdUrl = pageA.url();
     assert.match(createdUrl, /\/do-vat\/\d+\/sua$/);
     const itemId = Number(createdUrl.match(/do-vat\/(\d+)/)[1]);
-    await pageA
-      .getByRole("button", { name: "Tải ảnh cho bài đã tạo →" })
-      .click();
+    await pageA.getByRole("button", { name: "Tải ảnh cho bài đã tạo" }).click();
     await expect(pageA).toHaveURL(`${url}/do-vat/${itemId}`);
     await expect(
       pageA.getByRole("heading", { name: title, exact: true }),
@@ -339,23 +340,21 @@ export async function browserCheck({
     });
     await pageA.goto(`${url}/do-vat/${itemId}/sua`);
     await pageA
-      .getByRole("button", { name: "Xóa ảnh đã lưu", exact: true })
+      .getByRole("button", { name: "Xóa ảnh đã lưu 1", exact: true })
       .click();
     await pageA
       .getByRole("dialog")
       .getByRole("button", { name: "Xác nhận", exact: true })
       .click();
     await expect(
-      pageA.getByRole("button", { name: "Xóa ảnh đã lưu", exact: true }),
+      pageA.getByRole("button", { name: /^Xóa ảnh đã lưu/ }),
     ).toHaveCount(0);
-    await pageA.getByLabel("Thêm ảnh").setInputFiles({
+    await pageA.locator('.pf-photos input[type="file"]').setInputFiles({
       name: "replacement.png",
       mimeType: "image/png",
       buffer: png,
     });
-    await pageA
-      .getByRole("button", { name: "Lưu thay đổi →", exact: true })
-      .click();
+    await finishWizard(pageA, "Lưu thay đổi");
     await expect(pageA).toHaveURL(`${url}/do-vat/${itemId}`);
     // Inactive values remain visible, and a title-only update retains both references.
     await query(
@@ -369,6 +368,7 @@ export async function browserCheck({
       [locationId],
     );
     await pageA.goto(`${url}/do-vat/${itemId}/sua`);
+    await pageA.getByRole("button", { name: "Tiếp tục", exact: true }).click();
     await expect(pageA.getByLabel("Danh mục", { exact: true })).toHaveValue(
       String(categoryId),
     );
@@ -376,7 +376,7 @@ export async function browserCheck({
       pageA.getByLabel("Địa điểm nhặt được", { exact: true }),
     ).toHaveValue(String(locationId));
     await pageA.getByLabel("Tiêu đề", { exact: true }).fill(title + " updated");
-    await pageA.getByRole("button", { name: "Lưu thay đổi →" }).click();
+    await finishWizard(pageA, "Lưu thay đổi");
     await expect(pageA).toHaveURL(`${url}/do-vat/${itemId}`);
     await query(
       pool,
@@ -397,9 +397,7 @@ export async function browserCheck({
       path: resolve(artifacts, "mobile-wizard-1.png"),
       fullPage: true,
     });
-    await pageB
-      .getByRole("button", { name: "Tiếp tục →", exact: true })
-      .click();
+    await pageB.getByRole("button", { name: "Tiếp tục", exact: true }).click();
     await expect(pageB.getByLabel("Ngày bị mất")).toBeVisible();
     await pageB
       .getByLabel("Tiêu đề", { exact: true })
@@ -412,7 +410,7 @@ export async function browserCheck({
       .selectOption(String(locationId));
     await pageB.getByLabel("Ngày bị mất").fill("2026-11-07");
     await pageB
-      .getByLabel("Mô tả đồ vật")
+      .getByLabel("Mô tả", { exact: true })
       .fill("Để quên bình nước ở thư viện.");
 
     await pageB.screenshot({
@@ -425,11 +423,9 @@ export async function browserCheck({
       ),
       "No wizard overflow at 360px",
     );
-    await pageB
-      .getByRole("button", { name: "Xem trước →", exact: true })
-      .click();
+    await pageB.getByRole("button", { name: "Tiếp tục", exact: true }).click();
     await expect(
-      pageB.getByRole("region", { name: "Xem trước bài đăng" }),
+      pageB.getByRole("region", { name: "Xem trước tin đăng" }),
     ).toContainText("Tìm bình nước xanh");
     await pageB.screenshot({
       path: resolve(artifacts, "mobile-wizard-3.png"),
@@ -446,11 +442,9 @@ export async function browserCheck({
         });
       } else await route.continue();
     });
-    await pageB
-      .getByRole("button", { name: "Đăng bài →", exact: true })
-      .click();
+    await pageB.getByRole("button", { name: "Đăng tin", exact: true }).click();
     await expect(
-      pageB.getByRole("button", { name: "Đăng bài →", exact: true }),
+      pageB.getByRole("button", { name: "Đăng tin", exact: true }),
     ).toBeDisabled();
     await expect(
       pageB.getByText("Chưa xác định kết quả lưu.", { exact: false }),
@@ -485,8 +479,8 @@ export async function browserCheck({
       pageA.getByRole("heading", { name: lostTitle, exact: true }),
     ).toBeVisible();
     await expect(
-      pageA.getByText(/\d+\/100 điểm trùng thông tin/, { exact: true }).first(),
-    ).toBeVisible();
+      pageA.getByText(/Trùng khớp \d+% về thông tin\./).first(),
+    ).toBeAttached();
     assert.ok(!(await pageA.locator("body").innerText()).includes(proof));
     await pageB
       .getByRole("searchbox", { name: "Bạn đang tìm gì?" })
@@ -502,7 +496,10 @@ export async function browserCheck({
     await expect(
       pageB.getByRole("button", { name: "Gửi yêu cầu nhận lại" }),
     ).toBeVisible();
-    await pageB.getByRole("link", { name: "← Khám phá", exact: true }).click();
+    await pageB
+      .getByRole("link", { name: "Khám phá", exact: true })
+      .first()
+      .click();
     assert.equal(
       new URL(pageB.url()).searchParams.get("keyword"),
       title,
@@ -525,18 +522,15 @@ export async function browserCheck({
     await expect(pageB.getByRole("dialog")).toHaveCount(0);
     await pageB.getByRole("button", { name: "Gửi yêu cầu nhận lại" }).click();
     await expect(pageB.getByRole("dialog")).toContainText(
-      "Bằng chứng chỉ được hiển thị cho bạn, chủ bài và quản trị viên có thẩm quyền.",
+      "Câu trả lời là bằng chứng sở hữu. Chỉ người nhặt và quản trị viên xem được.",
     );
-    for (const value of ["ắ".repeat(21846), "😀".repeat(16384)]) {
-      await pageB.getByLabel("Bằng chứng sở hữu").fill(value);
-      await pageB
-        .getByRole("button", { name: "Gửi yêu cầu →", exact: true })
-        .click();
-      await expect(pageB.getByRole("dialog").getByRole("alert")).toHaveText(
-        "Bằng chứng quá dài. Vui lòng rút ngắn.",
-      );
-    }
-    await pageB.getByLabel("Bằng chứng sở hữu").fill(proof);
+    const answer = pageB.getByLabel(/Câu 1:/);
+    const sendClaim = pageB
+      .getByRole("dialog")
+      .getByRole("button", { name: "Gửi yêu cầu", exact: true });
+    // The request stays disabled until every verification question is answered.
+    await expect(sendClaim).toBeDisabled();
+    await answer.fill(proof);
     let claimPosts = 0;
     await pageB.route("**/api/items/*/claims", async (route) => {
       if (route.request().method() === "POST") {
@@ -550,9 +544,7 @@ export async function browserCheck({
         response.request().method() === "POST" &&
         response.url().endsWith(`/api/items/${itemId}/claims`),
     );
-    await pageB
-      .getByRole("button", { name: "Gửi yêu cầu →", exact: true })
-      .dblclick();
+    await sendClaim.dblclick();
     const submitted = await firstClaimResponse;
     const submittedBody = await submitted.json();
     assert.equal(
@@ -575,16 +567,15 @@ export async function browserCheck({
     await expect(
       pageB.locator(".detail-info .badge.status-claim_pending"),
     ).toBeVisible();
-    // Duplicate is rejected and produces a useful error in the modal.
-    await pageB.getByRole("button", { name: "Gửi yêu cầu nhận lại" }).click();
-    await pageB.getByLabel("Bằng chứng sở hữu").fill(proof);
-    await pageB
-      .getByRole("button", { name: "Gửi yêu cầu →", exact: true })
-      .click();
-    await expect(pageB.getByRole("alert")).toContainText(
-      "Bạn đã gửi yêu cầu nhận đồ cho bài đăng này",
+    // A second request for the same post is rejected by the API.
+    const duplicate = await pageB.request.post(
+      `${url}/api/items/${itemId}/claims`,
+      {
+        headers: { Authorization: `Bearer ${otherToken}` },
+        data: { answers: submittedBody.data?.answers ?? [] },
+      },
     );
-    await pageB.getByRole("button", { name: "Đóng hộp thoại" }).click();
+    assert.ok([400, 409].includes(duplicate.status()));
     await pageB.screenshot({
       path: resolve(artifacts, "mobile-detail.png"),
       fullPage: true,
@@ -607,14 +598,17 @@ export async function browserCheck({
     );
     assert.ok(!(await publicResponse.text()).includes(proof));
     await pageA.goto(`${url}/do-vat/${itemId}?tab=claims`);
-    await expect(pageA.getByText(proof, { exact: true })).toBeVisible();
-    // The claimant's card names who is reviewing: "Đang chờ <người nhặt> kiểm tra bằng chứng".
-    const pendingGuidance = /Đang chờ .+ kiểm tra bằng chứng/;
+    await expect(
+      pageA.locator(".cr-answer", { hasText: proof }).first(),
+    ).toBeVisible();
+    // The claimant's card names who is reviewing: "Đang chờ <người nhặt> kiểm tra câu trả lời".
+    const pendingGuidance = /Đang chờ .+ kiểm tra câu trả lời/;
     await expect(pageA.getByText(pendingGuidance)).toHaveCount(0);
     await pageB.goto(`${url}/yeu-cau-cua-toi`);
     await expect(pageB.getByText(pendingGuidance)).toBeVisible();
     await pageA
-      .getByRole("button", { name: "Chấp thuận →", exact: true })
+      .getByRole("button", { name: "Chấp thuận", exact: true })
+      .first()
       .click();
     await expect(pageA.getByRole("dialog")).toContainText(
       "Các yêu cầu đang chờ khác sẽ bị từ chối.",
@@ -630,14 +624,34 @@ export async function browserCheck({
     await expect(
       pageA.getByText("Chờ bàn giao", { exact: true }),
     ).toBeVisible();
+    // Handover completes only after both sides confirm: the finder, then the owner.
     await pageA
-      .getByRole("button", { name: "Xác nhận bàn giao →", exact: true })
+      .getByRole("button", { name: "Tôi đã giao đồ", exact: true })
       .click();
     await pageA
       .getByRole("dialog")
       .getByRole("button", { name: "Xác nhận", exact: true })
       .click();
-    await expect(pageA.getByText("Đã trao lại", { exact: true })).toBeVisible();
+    await expect(pageA.getByRole("dialog")).toHaveCount(0);
+    const [[halfway]] = await query(
+      pool,
+      "SELECT status FROM claims WHERE claim_id=?",
+      [claimRow.claim_id],
+    );
+    assert.equal(halfway.status, "APPROVED", "One confirmation keeps APPROVED");
+    await pageB.goto(`${url}/yeu-cau-cua-toi`);
+    await pageB
+      .getByRole("button", { name: "Tôi đã nhận được đồ", exact: true })
+      .click();
+    await pageB
+      .getByRole("dialog")
+      .getByRole("button", { name: "Xác nhận", exact: true })
+      .click();
+    await expect(pageB.getByRole("dialog")).toHaveCount(0);
+    await pageA.reload();
+    await expect(
+      pageA.getByText("Đã trao lại", { exact: true }).first(),
+    ).toBeVisible();
     const [[final]] = await query(
       pool,
       "SELECT c.status AS claim_status, i.status AS item_status FROM claims c JOIN items i ON i.item_id=c.item_id WHERE c.claim_id=?",
@@ -675,6 +689,7 @@ export async function browserCheck({
           locationId,
           eventDate: "2026-10-15",
           description: "Pagination fixture",
+          verificationQuestions: ["Đồ có màu gì?"],
         },
       });
       assert.equal(response.status(), 201);

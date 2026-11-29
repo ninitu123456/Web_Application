@@ -57,13 +57,25 @@ export async function extendedBrowserCheck({
       locationId,
       eventDate: "2026-10-15",
       description: `Mô tả kiểm thử ${title}`,
+      verificationQuestions: ["Bên trong có gì?"],
     });
     assert.equal(result.status, 201);
     return result.json.data;
   };
+  // FOUND posts carry verification questions; the answers are the ownership proof.
   const createClaim = async (token, item, proof) => {
+    const detail = await request(
+      page,
+      token,
+      `/items/${item.id}`,
+      undefined,
+      "GET",
+    );
+    const answers = (detail.json.data.verificationQuestions ?? []).map(
+      (question) => ({ questionId: question.id, answer: proof }),
+    );
     const result = await request(page, token, `/items/${item.id}/claims`, {
-      proofDescription: proof,
+      answers,
     });
     assert.equal(result.status, 201);
     return result.json.data;
@@ -83,8 +95,22 @@ export async function extendedBrowserCheck({
       .click();
     await expect(current.getByRole("dialog")).toHaveCount(0);
   }
+  // Report actions on the item page sit inside the "⋯" menu.
+  async function openAction(current, button) {
+    const target = current.getByRole("button", { name: button, exact: true });
+    if (!(await target.isVisible()))
+      await current
+        .getByRole("button", {
+          name: button.includes("yêu cầu")
+            ? /^Thao tác khác cho yêu cầu/
+            : "Thao tác khác cho tin đăng",
+        })
+        .first()
+        .click();
+    await target.click();
+  }
   async function report(current, button, reason) {
-    await current.getByRole("button", { name: button, exact: true }).click();
+    await openAction(current, button);
     await current.getByRole("dialog").getByLabel("Lý do báo cáo").fill(reason);
     await current
       .getByRole("dialog")
@@ -254,9 +280,7 @@ export async function extendedBrowserCheck({
     );
     assert.equal(itemReport.target_type, "ITEM");
     assert.equal(Number(itemReport.item_id), reportItem.id);
-    await page
-      .getByRole("button", { name: "Báo cáo tin", exact: true })
-      .click();
+    await openAction(page, "Báo cáo tin");
     await page.getByLabel("Lý do báo cáo").fill("Báo cáo trùng");
     await page
       .getByRole("button", { name: "Gửi báo cáo →", exact: true })
@@ -267,7 +291,7 @@ export async function extendedBrowserCheck({
     await page
       .getByRole("button", { name: "Đóng hộp thoại", exact: true })
       .click();
-    await report(page, "Báo cáo", "Kiểm tra báo cáo tài khoản");
+    await report(page, "Báo cáo người đăng", "Kiểm tra báo cáo tài khoản");
     await page.goto(`${url}/do-vat/${notificationItem.id}?tab=claims`);
     await report(page, "Báo cáo yêu cầu này", "Kiểm tra báo cáo Claim");
     await page.goto(url + "/bao-cao-cua-toi");
@@ -359,7 +383,10 @@ export async function extendedBrowserCheck({
       let row = adminPage.getByRole("row").filter({ hasText: name });
       await expect(row).toBeVisible();
       await row.getByRole("button", { name: "Đổi tên", exact: true }).click();
-      await adminPage.getByLabel(label).fill(name + " mới");
+      await adminPage
+        .getByRole("dialog")
+        .getByLabel(label, { exact: true })
+        .fill(name + " mới");
       await adminPage
         .getByRole("dialog")
         .getByRole("button", { name: "Lưu thay đổi", exact: true })
@@ -398,7 +425,9 @@ export async function extendedBrowserCheck({
       .getByRole("button", { name: "Đóng bài", exact: true })
       .click();
     await decide(adminPage, moderationReason);
-    await expect(adminPage.getByText("Đã đóng", { exact: true })).toBeVisible();
+    await expect(
+      adminPage.getByText("Đã đóng", { exact: true }).first(),
+    ).toBeVisible();
     const publicClosed = await page.request.get(
       `${url}/api/items/${closeItem.id}`,
     );
@@ -477,7 +506,7 @@ export async function extendedBrowserCheck({
     await expect(
       adminPage
         .getByRole("dialog")
-        .getByText("Admin proof approve", { exact: true }),
+        .locator(".cr-answer", { hasText: "Admin proof approve" }),
     ).toBeVisible();
     assert.equal(
       prematureDecisions,
@@ -548,7 +577,18 @@ export async function extendedBrowserCheck({
     assert.equal(
       (
         await request(page, thirdToken, `/items/${rejectItem.id}/claims`, {
-          proofDescription: "Retry after rejection",
+          answers: (
+            await request(
+              page,
+              thirdToken,
+              `/items/${rejectItem.id}`,
+              undefined,
+              "GET",
+            )
+          ).json.data.verificationQuestions.map((question) => ({
+            questionId: question.id,
+            answer: "Retry after rejection",
+          })),
         })
       ).status,
       409,
@@ -564,10 +604,12 @@ export async function extendedBrowserCheck({
     );
     await adminPage.goto(`${url}/quan-tri/bai-dang/${pendingCloseItem.id}`);
     await adminPage
-      .getByRole("button", { name: "Đóng bài có lý do", exact: true })
+      .getByRole("button", { name: "Đóng bài", exact: true })
       .click();
     await decide(adminPage, "Đóng bài đang có yêu cầu");
-    await expect(adminPage.getByText("Đã đóng", { exact: true })).toBeVisible();
+    await expect(
+      adminPage.getByText("Đã đóng", { exact: true }).first(),
+    ).toBeVisible();
     const [[closedClaim]] = await query(
       pool,
       "SELECT status FROM claims WHERE claim_id=?",
@@ -624,7 +666,9 @@ export async function extendedBrowserCheck({
       .getByRole("button", { name: "Bằng chứng", exact: true })
       .click();
     await expect(
-      adminPage.getByRole("dialog").getByText(targetProof, { exact: true }),
+      adminPage
+        .getByRole("dialog")
+        .locator(".cr-answer", { hasText: targetProof }),
     ).toBeVisible();
     assert.equal(pageTwoRead, true);
     await adminPage.screenshot({
@@ -712,11 +756,17 @@ export async function extendedBrowserCheck({
     await adminPage.goto(
       url + "/quan-tri/nhat-ky?action=ITEM_MODERATED_CLOSED",
     );
-    // Reasons live in each row's expandable details.
-    for (const toggle of await adminPage
+    // Reasons live in each row's expandable details; wait for the rows first.
+    await adminPage
       .getByRole("button", { name: "Xem chi tiết", exact: true })
-      .all())
-      await toggle.click();
+      .first()
+      .waitFor();
+    // An opened row's button becomes "Ẩn chi tiết", so always open the first closed one.
+    const closedRows = adminPage.getByRole("button", {
+      name: "Xem chi tiết",
+      exact: true,
+    });
+    while (await closedRows.count()) await closedRows.first().click();
     await expect(
       adminPage.getByText(moderationReason, { exact: true }),
     ).toBeVisible();
@@ -789,6 +839,9 @@ export async function extendedBrowserCheck({
     ]) {
       await adminPage.setViewportSize({ width: 390, height: 844 });
       await adminPage.goto(url + path);
+      await adminPage.locator("main h1").first().waitFor();
+      // Let the session and page data settle; a re-render would close the drawer.
+      await adminPage.waitForLoadState("networkidle");
       const toggle = adminPage.getByRole("button", {
         name: "Mở điều hướng quản trị",
         exact: true,

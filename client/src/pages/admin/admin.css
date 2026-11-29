@@ -2123,6 +2123,11 @@
 .adm-log-row a:hover strong {
   color: var(--primary);
 }
+/* Long item titles in a log sentence wrap instead of widening the page. */
+.adm-log-row p .adm-dotted {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .adm-log-row time {
   flex: none;
   color: var(--muted);
