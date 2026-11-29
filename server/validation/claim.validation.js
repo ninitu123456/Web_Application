@@ -16,14 +16,21 @@ function answers(value) {
     return { questionId, answer };
   });
 }
+// proofDescription is optional here: posts with verification questions take
+// the answers as proof, and only legacy posts without questions need it. The
+// service decides which applies once it can see the item.
 export function validateCreateClaim(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.hasOwn(body, 'proofDescription') ||
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
       Object.keys(body).some((key) => !['proofDescription', 'answers'].includes(key))) {
     throw invalid();
   }
-  if (typeof body.proofDescription !== 'string') throw invalid();
-  const proofDescription = body.proofDescription.trim();
-  if (!proofDescription || Buffer.byteLength(proofDescription, 'utf8') > 65535) throw invalid();
+  let proofDescription = null;
+  if (body.proofDescription !== undefined && body.proofDescription !== null) {
+    if (typeof body.proofDescription !== 'string') throw invalid();
+    const value = body.proofDescription.trim();
+    if (Buffer.byteLength(value, 'utf8') > 65535) throw invalid();
+    proofDescription = value || null;
+  }
   return { proofDescription, answers: body.answers === undefined ? [] : answers(body.answers) };
 }
 

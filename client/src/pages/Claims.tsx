@@ -1,6 +1,7 @@
 import { useNotificationArrival } from "../lib/notification-navigation";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type FormEvent,
@@ -9,13 +10,8 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { api, errorText, invalidate } from "../lib/api";
 import { useResource } from "../lib/hooks";
-import type {
-  Claim,
-  ClaimStatus,
-  Item,
-  UserStats,
-  VerificationQuestion,
-} from "../lib/types";
+import { sentStamp } from "../lib/time";
+import type { Claim, ClaimStatus, Item, UserStats } from "../lib/types";
 import { ReportButton } from "../components/ReportButton";
 import {
   HandoverPanel,
@@ -30,43 +26,53 @@ import {
   dateLabel,
   EmptyState,
   ErrorState,
-  Input,
   ItemImage,
   Loading,
   Modal,
   Pagination,
   StatusBadge,
-  Textarea,
   useToast,
 } from "../components/ui";
 
-export function ClaimModal({
-  itemId,
-  questions = [],
-  close,
-}: {
-  itemId: number;
-  questions?: VerificationQuestion[];
-  close: () => void;
-}) {
+const ANSWER_MAX = 300;
+const count = (value: string) => Array.from(value).length;
+
+/**
+ * "Đây là đồ của bạn?": the claimant answers every verification question of
+ * the post. Legacy FOUND posts without questions still take a free-text proof.
+ */
+export function ClaimModal({ item, close }: { item: Item; close: () => void }) {
+  const questions = item.verificationQuestions ?? [];
+  const legacy = questions.length === 0;
   const [proof, setProof] = useState("");
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
   const toast = useToast();
+  const formId = useId();
+  const answered = questions.filter((question) =>
+    answers[question.id]?.trim(),
+  ).length;
+  const complete = legacy
+    ? Boolean(proof.trim())
+    : answered === questions.length;
+  const touched =
+    Boolean(proof.trim()) ||
+    Object.values(answers).some((value) => value.trim());
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (lock.current) return;
-    if (!proof.trim()) {
-      setError("Vui lòng nhập bằng chứng xác minh đồ vật là của bạn.");
-      return;
-    }
-    if (new TextEncoder().encode(proof.trim()).length > 65535) {
-      setError("Bằng chứng quá dài. Vui lòng rút ngắn.");
-      return;
-    }
-    if (questions.some((question) => !answers[question.id]?.trim())) {
+    if (legacy) {
+      if (!proof.trim()) {
+        setError("Vui lòng mô tả đặc điểm chứng minh đồ vật là của bạn.");
+        return;
+      }
+      if (new TextEncoder().encode(proof.trim()).length > 65535) {
+        setError("Mô tả quá dài. Vui lòng rút ngắn.");
+        return;
+      }
+    } else if (answered !== questions.length) {
       setError("Vui lòng trả lời đủ các câu hỏi xác minh của người nhặt.");
       return;
     }
@@ -74,19 +80,16 @@ export function ClaimModal({
     setBusy(true);
     setError("");
     try {
-      await api(`/items/${itemId}/claims`, {
+      await api(`/items/${item.id}/claims`, {
         method: "POST",
-        body: {
-          proofDescription: proof.trim(),
-          ...(questions.length
-            ? {
-                answers: questions.map((question) => ({
-                  questionId: question.id,
-                  answer: answers[question.id].trim(),
-                })),
-              }
-            : {}),
-        },
+        body: legacy
+          ? { proofDescription: proof.trim() }
+          : {
+              answers: questions.map((question) => ({
+                questionId: question.id,
+                answer: answers[question.id].trim(),
+              })),
+            },
       });
       toast("Đã gửi yêu cầu nhận đồ. Theo dõi tại mục Yêu cầu nhận đồ.");
       close();
@@ -100,57 +103,123 @@ export function ClaimModal({
   }
   return (
     <Modal
-      title="Yêu cầu nhận đồ"
+      title="Đây là đồ của bạn?"
+      description={
+        legacy
+          ? "Mô tả đặc điểm riêng chỉ chủ nhân biết để gửi yêu cầu nhận lại."
+          : "Trả lời câu hỏi của người nhặt để gửi yêu cầu nhận lại."
+      }
+      className="claim-modal"
       close={close}
       busy={busy}
-      dismissible={
-        !proof.trim() && !Object.values(answers).some((value) => value.trim())
-      }
+      dismissible={!touched}
     >
-      <p className="muted">
-        Hãy cung cấp đặc điểm riêng mà chỉ chủ sở hữu biết. Bằng chứng chỉ được
-        hiển thị cho bạn, chủ bài và quản trị viên có thẩm quyền.
-      </p>
-      <form onSubmit={submit}>
-        {questions.length > 0 && (
-          <fieldset className="verify-questions">
-            <legend>Câu hỏi xác minh từ người nhặt</legend>
-            {questions.map((question, index) => (
-              <Input
-                key={question.id}
-                label={`${index + 1}. ${question.question}`}
-                value={answers[question.id] ?? ""}
-                maxLength={300}
-                required
-                disabled={busy}
-                onChange={(e) =>
-                  setAnswers((old) => ({
-                    ...old,
-                    [question.id]: e.target.value,
-                  }))
-                }
-              />
-            ))}
-          </fieldset>
+      <div className="cm-item">
+        <span className="cm-thumb">
+          <ItemImage
+            src={item.images[0]?.url}
+            title={item.title}
+            category={item.category?.name}
+          />
+        </span>
+        <div className="cm-item-text">
+          <strong>{item.title}</strong>
+          <small>
+            <Icon name="pin" width="14" height="14" />
+            {[
+              item.location?.name,
+              `nhặt ngày ${dateLabel(item.eventDate)}`,
+              item.owner?.fullName,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+        </div>
+        <StatusBadge status={item.type} group="itemTypeShort" />
+      </div>
+      <form onSubmit={submit} noValidate>
+        {legacy ? (
+          <div className="cm-question">
+            <label htmlFor={`${formId}-proof`}>
+              Mô tả đặc điểm chỉ chủ nhân biết
+            </label>
+            <textarea
+              id={`${formId}-proof`}
+              rows={4}
+              value={proof}
+              placeholder="Ví dụ: đồ bên trong, chữ khắc, vết xước, hình dán…"
+              disabled={busy}
+              onChange={(e) => setProof(e.target.value)}
+            />
+            <small className="cm-note">
+              Tin này chưa có câu hỏi xác minh, nên bạn mô tả bằng chứng thay
+              cho câu trả lời.
+            </small>
+          </div>
+        ) : (
+          <ol className="cm-questions">
+            {questions.map((question, index) => {
+              const value = answers[question.id] ?? "";
+              const id = `${formId}-q${question.id}`;
+              return (
+                <li className="cm-question" key={question.id}>
+                  <label htmlFor={id}>
+                    <span className="cm-number" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span>
+                      <span className="sr-only">Câu {index + 1}: </span>
+                      {question.question}
+                    </span>
+                  </label>
+                  <textarea
+                    id={id}
+                    rows={3}
+                    value={value}
+                    maxLength={ANSWER_MAX}
+                    placeholder="Nhập câu trả lời của bạn…"
+                    disabled={busy}
+                    aria-describedby={`${id}-count`}
+                    onChange={(e) =>
+                      setAnswers((old) => ({
+                        ...old,
+                        [question.id]: e.target.value,
+                      }))
+                    }
+                  />
+                  <small id={`${id}-count`} className="cm-count">
+                    {count(value)}/{ANSWER_MAX}
+                  </small>
+                </li>
+              );
+            })}
+          </ol>
         )}
-        <Textarea
-          label="Bằng chứng sở hữu"
-          placeholder="Ví dụ: chi tiết đặc biệt, vết xước, vật dụng bên trong…"
-          rows={5}
-          value={proof}
-          onChange={(e) => setProof(e.target.value)}
-          required
-          disabled={busy}
-        />
-        <p className="fine-print">
-          Bạn chỉ có thể gửi một yêu cầu cho bài đăng này, kể cả khi bị từ chối.
+        <p className="cm-private">
+          <Icon name="lock" width="16" height="16" />
+          Câu trả lời là bằng chứng sở hữu. Chỉ người nhặt và quản trị viên xem
+          được.
+        </p>
+        <p className="cm-warning">
+          <Icon name="alert" width="18" height="18" />
+          <span>
+            Mỗi tin chỉ gửi được <strong>1 yêu cầu</strong>, kể cả khi bị từ
+            chối. Hãy trả lời càng cụ thể càng tốt.
+          </span>
         </p>
         {error && (
           <p className="inline-error" role="alert">
             {error}
           </p>
         )}
-        <div className="actions">
+        <div className="cm-footer">
+          <span className="cm-progress" role="status">
+            {legacy
+              ? proof.trim()
+                ? "Đã mô tả bằng chứng"
+                : "Chưa mô tả bằng chứng"
+              : `Đã trả lời ${answered}/${questions.length} câu`}
+          </span>
           <Button
             type="button"
             variant="secondary"
@@ -159,14 +228,56 @@ export function ClaimModal({
           >
             Hủy
           </Button>
-          <Button disabled={busy}>
-            {busy ? "Đang gửi…" : "Gửi yêu cầu →"}
+          <Button disabled={busy || !complete}>
+            {busy ? "Đang gửi…" : "Gửi yêu cầu"}
+            {!busy && <Icon name="arrow" width="18" height="18" />}
           </Button>
         </div>
       </form>
     </Modal>
   );
 }
+
+/** Question/answer pairs of a claim; the free-text proof only for legacy claims. */
+export function ClaimAnswers({ claim }: { claim: Claim }) {
+  const answers = claim.answers ?? [];
+  const proof = claim.proofDescription ?? null;
+  return (
+    <>
+      {answers.length > 0 && (
+        <ol className="cr-answers">
+          {answers.map((answer, index) => (
+            <li key={answer.questionId}>
+              <p className="cr-question">
+                <span className="cr-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span>
+                  <span className="sr-only">Câu hỏi {index + 1}: </span>
+                  {answer.question}
+                </span>
+              </p>
+              <p className="cr-answer">
+                <span className="sr-only">Trả lời: </span>
+                {answer.answer}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {proof !== null && (
+        <div className="cr-legacy-proof">
+          <span className="cr-legacy-label">Mô tả bằng chứng</span>
+          <p>{proof}</p>
+        </div>
+      )}
+      {!answers.length && proof === null && (
+        <p className="muted">Yêu cầu này không có câu trả lời xác minh.</p>
+      )}
+    </>
+  );
+}
+
 type Action = "approve" | "reject";
 const actionLabel: Record<Action, string> = {
   approve: "Chấp thuận",
@@ -177,10 +288,12 @@ const STAGES: Record<string, ClaimStatus[]> = {
   "dang-xu-ly": ["PENDING", "APPROVED"],
   "da-xong": ["REJECTED", "COMPLETED"],
 };
+const initial = (name: string) =>
+  name.trim().slice(0, 1).toLocaleUpperCase("vi") || "?";
 
 /**
- * Requests on one found item, for its owner. "panel" is the item-page list;
- * "cards" is the account page, one card per request with a shared stepper.
+ * Requests on one found item, for its owner (or an inspecting admin).
+ * "panel" is the item page tab, "cards" is the account page.
  */
 export function ReceivedClaims({
   itemId,
@@ -249,173 +362,214 @@ export function ReceivedClaims({
         : "Người gửi sẽ không thể tạo lại yêu cầu cho bài đăng này."}
     </ConfirmDialog>
   );
-  const errorLine = error && (
-    <p className="inline-error" role="alert">
-      {error}
-    </p>
+  const cards = layout === "cards";
+  if (result.loading) return <Loading />;
+  if (result.error)
+    return <ErrorState error={result.error} retry={invalidate} />;
+  const rows = (result.data?.data ?? []).filter(
+    (claim) => !cards || !statuses || statuses.includes(claim.status),
   );
-  if (layout === "cards") {
-    if (result.loading) return <Loading />;
-    if (result.error)
-      return <ErrorState error={result.error} retry={invalidate} />;
-    const rows = (result.data?.data ?? []).filter(
-      (claim) => !statuses || statuses.includes(claim.status),
-    );
-    const info = item ? handoverItem(item) : undefined;
+  if (!cards && !rows.length)
     return (
-      <>
-        {errorLine}
+      <EmptyState title="Chưa có yêu cầu nhận đồ">
+        Khi có người gửi yêu cầu, câu trả lời xác minh của họ sẽ hiện ở đây để
+        bạn đối chiếu với món đồ đang giữ.
+      </EmptyState>
+    );
+  return (
+    <>
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className={cards ? "cr-list cards" : "cr-list"}>
         {rows.map((claim) => (
-          <ClaimCard
+          <ReceivedClaimCard
             key={claim.id}
-            claimId={claim.id}
-            status={claim.status}
-            item={{
-              id: itemId,
-              title: item?.title ?? "Một món đồ",
-              imageUrl: item?.images[0]?.url,
-              category: item?.category?.name,
-              location: item?.location?.name,
-              visibility: item?.visibility,
-            }}
-            person={["Người gửi", name(claim)]}
-            submittedAt={claim.submittedAt}
-            waitingFor="bạn"
-            proofLabel="Bằng chứng người gửi (chỉ bạn và người gửi thấy)"
-            proofOpen={claim.status === "PENDING"}
             claim={claim}
-            pendingActions={
-              canAct ? (
-                <>
-                  <Button
-                    disabled={busy}
-                    variant="secondary"
-                    onClick={() => setAction({ claim, type: "reject" })}
-                  >
-                    Từ chối
-                  </Button>
-                  <Button
-                    disabled={busy}
-                    onClick={() => setAction({ claim, type: "approve" })}
-                  >
-                    Duyệt yêu cầu
-                  </Button>
-                </>
-              ) : undefined
-            }
-            rejected={{
-              title: "Bạn đã từ chối yêu cầu này",
-              text: "Người gửi không thể tạo lại yêu cầu cho bài đăng này.",
-            }}
-            handover={
-              <HandoverPanel
-                claimId={claim.id}
-                role="OWNER"
-                item={info}
-                claimantName={claim.claimant?.fullName}
-                readOnly={!canAct}
-                variant="embedded"
-              />
-            }
+            itemId={itemId}
+            item={item}
+            context={cards ? "account" : "item"}
+            canAct={canAct}
+            busy={busy}
+            onAction={(type) => setAction({ claim, type })}
           />
         ))}
-        <Pagination data={result.data?.pagination} change={setPage} />
-        {dialog}
-      </>
-    );
-  }
-  return (
-    <section>
-      <div className="section-heading">
-        <h2>Yêu cầu nhận được</h2>
-        <span className="muted">Bằng chứng riêng tư</span>
       </div>
-      {errorLine}
-      {result.loading ? (
-        <Loading />
-      ) : result.error ? (
-        <ErrorState error={result.error} retry={invalidate} />
-      ) : result.data?.data.length ? (
-        <div className="claim-list">
-          {result.data.data.map((claim) => (
-            <article
-              className="panel claim-card"
-              key={claim.id}
-              id={`claim-${claim.id}`}
-              tabIndex={-1}
-            >
-              <div className="section-heading">
-                <div>
-                  <h3>{name(claim)}</h3>
-                  <small className="muted">
-                    Gửi ngày {dateLabel(claim.submittedAt)}
-                  </small>
-                </div>
-                <StatusBadge status={claim.status} group="claim" />
-              </div>
-              <ClaimEvidence claim={claim} />
-              {["APPROVED", "COMPLETED"].includes(claim.status) && (
-                <HandoverPanel
-                  claimId={claim.id}
-                  role="OWNER"
-                  item={item ? handoverItem(item) : undefined}
-                  claimantName={claim.claimant?.fullName}
-                  readOnly={!canAct}
-                />
-              )}
-              <ReportButton
-                targetType="CLAIM"
-                targetId={claim.id}
-                targetName={item ? `“${item.title}”` : undefined}
-                label="Báo cáo yêu cầu này"
-              />
-              {canAct && claim.status === "PENDING" && (
-                <div className="actions">
-                  <Button
-                    disabled={busy}
-                    variant="secondary"
-                    onClick={() => setAction({ claim, type: "reject" })}
-                  >
-                    Từ chối
-                  </Button>
-                  <Button
-                    disabled={busy}
-                    onClick={() => setAction({ claim, type: "approve" })}
-                  >
-                    Chấp thuận →
-                  </Button>
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
-      ) : (
-        <EmptyState title="Chưa có yêu cầu nhận đồ" />
-      )}
       <Pagination data={result.data?.pagination} change={setPage} />
       {dialog}
-    </section>
+    </>
   );
 }
 
-function ClaimEvidence({ claim }: { claim: Claim }) {
-  return (
+/** Owner review card (designs 06 and 08): answers first, then the decision. */
+function ReceivedClaimCard({
+  claim,
+  itemId,
+  item,
+  context,
+  canAct,
+  busy,
+  onAction,
+}: {
+  claim: Claim;
+  itemId: number;
+  item?: Item;
+  context: "account" | "item";
+  canAct: boolean;
+  busy: boolean;
+  onAction: (type: Action) => void;
+}) {
+  const title = item?.title ?? "Một món đồ";
+  const hidden = item?.visibility === "HIDDEN";
+  const person = claim.claimant?.fullName || "Người gửi yêu cầu";
+  const pending = claim.status === "PENDING";
+  const answersTitle = (
     <>
-      {claim.answers && claim.answers.length > 0 && (
-        <dl className="claim-answers">
-          {claim.answers.map((answer) => (
-            <div key={answer.questionId}>
-              <dt>{answer.question}</dt>
-              <dd>{answer.answer}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className="proof">
-        <span className="eyebrow">BẰNG CHỨNG SỞ HỮU</span>
-        <p>{claim.proofDescription}</p>
-      </div>
+      <Icon
+        name={context === "item" ? "lock" : "shield"}
+        width="18"
+        height="18"
+      />
+      Câu trả lời xác minh
     </>
+  );
+  return (
+    <article
+      className={`cr-card${context === "account" ? " acc-card" : ""}`}
+      id={`claim-${claim.id}`}
+      tabIndex={-1}
+      aria-label={`Yêu cầu nhận ${title} của ${person}`}
+    >
+      <header className="cr-head">
+        {context === "account" ? (
+          <span className="acc-thumb large">
+            <ItemImage
+              src={hidden ? undefined : item?.images[0]?.url}
+              title={title}
+              category={item?.category?.name}
+            />
+          </span>
+        ) : (
+          <span className="cr-avatar" aria-hidden="true">
+            {initial(person)}
+          </span>
+        )}
+        <div className="cr-title">
+          {context === "account" ? (
+            <>
+              <h2>
+                {hidden ? title : <Link to={`/do-vat/${itemId}`}>{title}</Link>}
+              </h2>
+              <p>
+                Người gửi: <strong>{person}</strong> · gửi lúc{" "}
+                {sentStamp(claim.submittedAt)}
+              </p>
+            </>
+          ) : (
+            <>
+              <h3>{person}</h3>
+              <p>Gửi lúc {sentStamp(claim.submittedAt)}</p>
+            </>
+          )}
+        </div>
+        {pending && canAct ? (
+          <span className="badge status-pending">Chờ bạn duyệt</span>
+        ) : (
+          <StatusBadge status={claim.status} group="claim" />
+        )}
+        <MoreMenu label={`Thao tác khác cho yêu cầu của ${person}`}>
+          {context === "account" && !hidden && (
+            <Link to={`/do-vat/${itemId}`}>Xem tin đăng</Link>
+          )}
+          <ReportButton
+            targetType="CLAIM"
+            targetId={claim.id}
+            targetName={`“${title}”`}
+            label="Báo cáo yêu cầu này"
+          />
+        </MoreMenu>
+      </header>
+      {context === "account" && hidden && (
+        <p className="notice">
+          Bài đăng đã được gỡ khỏi phần công khai. Lịch sử yêu cầu và câu trả
+          lời vẫn được giữ.
+        </p>
+      )}
+      {pending ? (
+        <>
+          <section className="cr-section" aria-label="Câu trả lời xác minh">
+            <div className="cr-section-head">
+              <h4>{answersTitle}</h4>
+              <small>
+                {context === "item"
+                  ? "Chỉ bạn và quản trị viên thấy"
+                  : "So với món đồ bạn đang giữ. Chỉ bạn và quản trị viên thấy."}
+              </small>
+            </div>
+            <ClaimAnswers claim={claim} />
+          </section>
+          {canAct ? (
+            <div className="cr-decision">
+              <Icon name="alert" width="22" height="22" />
+              <div>
+                <strong>Câu trả lời có khớp với món đồ không?</strong>
+                <p>
+                  Chấp thuận thì hai bên hẹn lịch trao đồ. Từ chối thì người gửi
+                  không thể gửi lại yêu cầu cho tin này.
+                </p>
+              </div>
+              <div className="cr-decision-actions">
+                <Button
+                  variant="secondary"
+                  className="cr-reject"
+                  disabled={busy}
+                  onClick={() => onAction("reject")}
+                >
+                  Từ chối
+                </Button>
+                <Button disabled={busy} onClick={() => onAction("approve")}>
+                  Chấp thuận
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="muted cr-waiting">Đang chờ chủ tin duyệt.</p>
+          )}
+        </>
+      ) : (
+        <>
+          <ClaimSteps status={claim.status} />
+          {claim.status === "REJECTED" && (
+            <NextBox
+              tone="danger"
+              icon="alert"
+              title="Bạn đã từ chối yêu cầu này"
+            >
+              Người gửi không thể tạo lại yêu cầu cho bài đăng này.
+            </NextBox>
+          )}
+          {(claim.status === "APPROVED" || claim.status === "COMPLETED") && (
+            <HandoverPanel
+              claimId={claim.id}
+              role="OWNER"
+              item={item ? handoverItem(item) : undefined}
+              claimantName={claim.claimant?.fullName}
+              readOnly={!canAct}
+              variant={context === "account" ? "embedded" : undefined}
+            />
+          )}
+          <details className="acc-proof">
+            <summary>
+              {answersTitle}
+              <Icon name="chevron" width="15" height="15" />
+            </summary>
+            <ClaimAnswers claim={claim} />
+          </details>
+        </>
+      )}
+    </article>
   );
 }
 
@@ -578,15 +732,15 @@ function ClaimCard({
       <ClaimSteps status={status} />
       {hidden && (
         <p className="notice">
-          Bài đăng đã được gỡ khỏi phần công khai. Lịch sử yêu cầu và bằng chứng
-          vẫn được giữ; hãy theo dõi kết quả tại đây.
+          Bài đăng đã được gỡ khỏi phần công khai. Lịch sử yêu cầu và câu trả
+          lời vẫn được giữ; hãy theo dõi kết quả tại đây.
         </p>
       )}
       {status === "PENDING" && (
         <NextBox
           tone="warn"
           icon="clock"
-          title={`Đang chờ ${waitingFor} kiểm tra bằng chứng`}
+          title={`Đang chờ ${waitingFor} kiểm tra câu trả lời`}
           actions={pendingActions}
         >
           {pendingActions
@@ -606,7 +760,7 @@ function ClaimCard({
           <Icon name="lock" width="15" height="15" /> {proofLabel}
           <Icon name="chevron" width="15" height="15" />
         </summary>
-        <ClaimEvidence claim={claim} />
+        <ClaimAnswers claim={claim} />
       </details>
     </article>
   );
@@ -781,7 +935,7 @@ function SentClaim({ claim }: { claim: Claim }) {
       person={["Người nhặt", owner]}
       submittedAt={claim.submittedAt}
       waitingFor={owner ?? "người nhặt"}
-      proofLabel="Bằng chứng bạn đã gửi (chỉ bạn và người nhặt thấy)"
+      proofLabel="Câu trả lời bạn đã gửi (chỉ bạn, người nhặt và quản trị viên thấy)"
       claim={claim}
       rejected={{
         title: "Yêu cầu đã bị từ chối",

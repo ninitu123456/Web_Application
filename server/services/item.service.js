@@ -57,6 +57,7 @@ export function createItemService(repository, imageStorage, imageOperations, aiV
     if (count + amount > 5) throw new HttpError(400, 'Mỗi Item được phép có tối đa 5 ảnh');
   }
   async function replaceQuestions(source, item, questions) {
+    if (item.type === 'FOUND' && !questions.length) throw new HttpError(400, 'Bài nhặt được cần ít nhất 1 câu hỏi xác minh');
     const current = (item.questions ?? []).map((row) => row.question);
     if (JSON.stringify(current) === JSON.stringify(questions)) return;
     if (item.type !== 'FOUND' && questions.length) throw new HttpError(400, 'Chỉ bài nhặt được mới có câu hỏi xác minh');

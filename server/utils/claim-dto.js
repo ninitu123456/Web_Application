@@ -7,7 +7,7 @@ function id(value) {
 export function claimDto(claim) {
   const result = {
     id: id(claim.claim_id), claimantId: id(claim.claimant_id), itemId: id(claim.item_id),
-    proofDescription: claim.proof_description, status: claim.status,
+    proofDescription: claim.proof_description ?? null, status: claim.status,
     submittedAt: claim.submitted_at instanceof Date ? claim.submitted_at.toISOString() : claim.submitted_at,
     reviewedAt: claim.reviewed_at instanceof Date ? claim.reviewed_at.toISOString() : claim.reviewed_at ?? null,
     completedAt: claim.completed_at instanceof Date ? claim.completed_at.toISOString() : claim.completed_at ?? null

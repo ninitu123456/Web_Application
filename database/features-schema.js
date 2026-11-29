@@ -66,3 +66,7 @@ export const featureTables = [
   foreign: { fk_handover_claim: fk('claim_id', 'claims', 'claim_id'), fk_handover_proposer: fk('proposed_by', 'users', 'user_id'), fk_handover_disputer: fk('disputed_by', 'users', 'user_id') } }
 ];
 export const sessionAlter = 'ALTER TABLE `users` ADD COLUMN `session_version` INT UNSIGNED NOT NULL DEFAULT 0;';
+// Claims on posts with verification questions carry answers instead of a
+// free-text proof, so proof_description becomes optional. 008 stays untouched.
+export const claimProofAlter = 'ALTER TABLE `claims` MODIFY COLUMN `proof_description` TEXT NULL;';
+export const claimProofVersion = '026_claim_proof_optional.sql';

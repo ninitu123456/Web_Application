@@ -114,8 +114,13 @@ export function createClaimService(repository) {
         const expected = questions.map((row) => String(row.question_id)).sort();
         const given = answers.map((entry) => String(entry.questionId)).sort();
         if (JSON.stringify(expected) !== JSON.stringify(given)) throw new HttpError(400, 'Vui lòng trả lời đầy đủ các câu hỏi xác minh');
+        // With questions, the answers are the proof: any free-text proof is
+        // ignored and stored as NULL. Legacy posts without questions still
+        // need the free-text proof.
+        const proof = questions.length ? null : proofDescription ?? null;
+        if (!questions.length && !proof) throw new HttpError(400, 'Vui lòng mô tả bằng chứng sở hữu');
         try {
-          const claim = await source.createClaim(identity.id, proofDescription);
+          const claim = await source.createClaim(identity.id, proof);
           if (answers.length) await source.saveAnswers(claim.claim_id, answers);
           await source.notifyClaim('NEW_CLAIM', claim.claim_id);
           return claimDto(claim);

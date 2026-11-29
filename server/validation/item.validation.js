@@ -46,9 +46,16 @@ export function validateCreateItem(body) {
   required(body, ['title', 'type', 'categoryId', 'locationId', 'eventDate', 'description']);
   if (!['LOST', 'FOUND'].includes(body.type)) invalid();
   const result = { title: string(body.title, 200), type: body.type, categoryId: positiveId(body.categoryId), locationId: positiveId(body.locationId), eventDate: eventDate(body.eventDate), description: string(body.description, 65535), color: body.color === undefined || body.color === null ? null : string(body.color, 80) };
-  if (body.verificationQuestions !== undefined) {
+  // FOUND posts must carry 1-3 verification questions: the answers are the
+  // ownership proof. LOST posts never have questions.
+  if (body.type === 'FOUND') {
+    if (body.verificationQuestions === undefined) throw new HttpError(400, 'Bài nhặt được cần ít nhất 1 câu hỏi xác minh');
     const questions = verificationQuestions(body.verificationQuestions);
-    if (questions.length && body.type !== 'FOUND') throw new HttpError(400, 'Chỉ bài nhặt được mới có câu hỏi xác minh');
+    if (!questions.length) throw new HttpError(400, 'Bài nhặt được cần ít nhất 1 câu hỏi xác minh');
+    result.verificationQuestions = questions;
+  } else if (body.verificationQuestions !== undefined) {
+    const questions = verificationQuestions(body.verificationQuestions);
+    if (questions.length) throw new HttpError(400, 'Chỉ bài nhặt được mới có câu hỏi xác minh');
     result.verificationQuestions = questions;
   }
   return result;

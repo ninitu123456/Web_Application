@@ -21,6 +21,7 @@ const paths = {
     "M21 11a9 9 0 0 1-9 9H3l1-5a9 9 0 1 1 17-4ZM8 11h.01M12 11h.01M16 11h.01",
   image: "M3 3h18v18H3V3Zm0 14 6-6 5 5 3-3 4 4M15 7h.01",
   arrow: "M4 12h16m-6-6 6 6-6 6",
+  arrowLeft: "M20 12H4m6-6-6 6 6 6",
   plus: "M12 4v16M4 12h16",
   menu: "M3 6h18M3 12h18M3 18h18",
   check: "m5 12 4 4L19 6",

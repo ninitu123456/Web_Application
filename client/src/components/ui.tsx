@@ -29,11 +29,20 @@ export function Button({
 }) {
   return <button className={`button ${variant} ${className}`} {...props} />;
 }
+const describedBy = (id: string, error?: string, hint?: ReactNode) =>
+  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") ||
+  undefined;
 export function Input({
   label,
   error,
+  hint,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: ReactNode;
+  error?: string;
+  /** Helper line under the field, read with it by screen readers. */
+  hint?: ReactNode;
+}) {
   const id = useId();
   return (
     <div className={`field ${props.type === "file" ? "upload-field" : ""}`}>
@@ -44,9 +53,14 @@ export function Input({
       <input
         id={id}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedBy(id, error, hint)}
         {...props}
       />
+      {hint && (
+        <small id={`${id}-hint`} className="field-hint">
+          {hint}
+        </small>
+      )}
       {error && (
         <small id={`${id}-error`} className="error-text">
           {error}
@@ -61,7 +75,7 @@ export function Select({
   children,
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & {
-  label: string;
+  label: ReactNode;
   error?: string;
 }) {
   const id = useId();
@@ -87,10 +101,12 @@ export function Select({
 export function Textarea({
   label,
   error,
+  hint,
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
-  label: string;
+  label: ReactNode;
   error?: string;
+  hint?: ReactNode;
 }) {
   const id = useId();
   return (
@@ -99,9 +115,14 @@ export function Textarea({
       <textarea
         id={id}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedBy(id, error, hint)}
         {...props}
       />
+      {hint && (
+        <small id={`${id}-hint`} className="field-hint">
+          {hint}
+        </small>
+      )}
       {error && (
         <small id={`${id}-error`} className="error-text">
           {error}
@@ -327,8 +348,11 @@ export function Modal({
   busy = false,
   className,
   dismissible = true,
+  description,
 }: {
   title: string;
+  /** Optional line under the title, read as the dialog's description. */
+  description?: ReactNode;
   children: ReactNode;
   close: () => void;
   busy?: boolean;
@@ -338,6 +362,7 @@ export function Modal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const described = useId();
   useEffect(() => {
     const element = dialog.current!;
     const previous = document.activeElement as HTMLElement | null;
@@ -356,6 +381,7 @@ export function Modal({
       className={className}
       ref={dialog}
       aria-labelledby={heading}
+      aria-describedby={description ? described : undefined}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy && dismissible) close();
@@ -366,7 +392,14 @@ export function Modal({
     >
       <div className="modal-inner">
         <div className="section-heading">
-          <h2 id={heading}>{title}</h2>
+          <div className="modal-title">
+            <h2 id={heading}>{title}</h2>
+            {description && (
+              <p id={described} className="modal-description">
+                {description}
+              </p>
+            )}
+          </div>
           <button
             className="icon-button"
             aria-label="Đóng hộp thoại"

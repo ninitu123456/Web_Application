@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import {
   Link,
   useNavigate,
@@ -23,7 +29,6 @@ import {
   saveDraft,
   saveDraftPhotos,
 } from "../lib/item-draft";
-import { ImageCarousel } from "../components/ImageCarousel";
 import {
   reconcileUploadedImages,
   runImageUploads,
@@ -43,6 +48,7 @@ import {
   ItemImage,
   Loading,
   Select,
+  StatusBadge,
   Textarea,
   useToast,
 } from "../components/ui";
@@ -56,18 +62,59 @@ const empty: Fields = {
   description: "",
   color: "",
 };
+const QUESTION_MAX = 200;
+const TITLE_MAX = 200;
+const chars = (value: string) => Array.from(value).length;
+type StepKey = "type" | "info" | "questions" | "review";
+const STEP_META: Record<
+  StepKey,
+  { label: string; icon: "image" | "list" | "shield" | "eye" }
+> = {
+  type: { label: "Loại tin & ảnh", icon: "image" },
+  info: { label: "Thông tin đồ vật", icon: "list" },
+  questions: { label: "Câu hỏi xác minh", icon: "shield" },
+  review: { label: "Xem trước & đăng", icon: "eye" },
+};
+/** FOUND posts have the verification-question step; LOST posts do not. */
+export function stepsFor(type: ItemType): StepKey[] {
+  return type === "FOUND"
+    ? ["type", "info", "questions", "review"]
+    : ["type", "info", "review"];
+}
+/** Errors per question row: at least one question, no duplicates. */
+export function questionErrors(questions: string[]) {
+  const errors: Record<number, string> = {};
+  const seen = new Map<string, number>();
+  questions.forEach((question, index) => {
+    const value = question.trim();
+    if (!value) return;
+    if (chars(value) > QUESTION_MAX)
+      errors[index] = `Câu hỏi tối đa ${QUESTION_MAX} ký tự.`;
+    const key = value.toLocaleLowerCase("vi");
+    if (seen.has(key)) errors[index] = "Câu hỏi này bị trùng với câu ở trên.";
+    else seen.set(key, index);
+  });
+  if (!questions.some((question) => question.trim()))
+    errors[0] = "Vui lòng nhập ít nhất 1 câu hỏi xác minh.";
+  return errors;
+}
 function uploadSummary(entries: UploadEntry[]) {
   const count = (status: UploadEntry["status"]) =>
     entries.filter((entry) => entry.status === status).length;
   const parts = [
     count("saved") && `${count("saved")} ảnh đã tải xong`,
     count("pending") &&
-      `${count("pending")} ảnh sẵn sàng, sẽ tải lên khi bạn bấm Đăng bài`,
+      `${count("pending")} ảnh sẵn sàng, sẽ tải lên khi bạn bấm Đăng tin`,
     count("failed") && `${count("failed")} ảnh tải lỗi`,
     count("uncertain") && `${count("uncertain")} ảnh cần kiểm tra lại`,
   ].filter(Boolean);
   return parts.join(" · ");
 }
+const clock = (time: number) =>
+  new Date(time).toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 export function ItemFormPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -136,7 +183,12 @@ function ItemForm({
   const originalQuestions = (original?.verificationQuestions ?? []).map(
     (row) => row.question,
   );
-  const [questions, setQuestions] = useState<string[]>(originalQuestions);
+  const [questions, setQuestions] = useState<string[]>(
+    originalQuestions.length ? originalQuestions : [""],
+  );
+  const [questionErrorMap, setQuestionErrorMap] = useState<
+    Record<number, string>
+  >({});
   const [step, setStep] = useState(1);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<keyof Fields, string>>
@@ -149,19 +201,20 @@ function ItemForm({
   const mounted = useRef(true);
   const imagesMutated = useRef(false);
   const urls = useRef(new Map<string, string>());
-  const [previewSelection, setPreviewSelection] = useState<string>();
   const formRef = useRef<HTMLFormElement>(null);
   const [preparing, setPreparing] = useState(0);
   const [restoredAt, setRestoredAt] = useState<number | null>(null);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const draftReady = useRef(Boolean(original) || !userId);
   function changeQueue(change: (old: UploadEntry[]) => UploadEntry[]) {
     queue.current = change(queue.current);
     setFiles(queue.current);
   }
-  const previews = files
-    .filter((entry) => entry.status !== "saved")
-    .map((entry) => entry.previewUrl);
   const pendingCount = files.filter((entry) => entry.status !== "saved").length;
+  const savedImages = (saved?.images || []).filter(
+    (image) => !files.some((entry) => entry.image?.id === image.id),
+  );
   const previewImages = [
     ...(saved?.images || []).map((image) => ({
       key: "saved:" + image.id,
@@ -171,6 +224,7 @@ function ItemForm({
       .filter((entry) => entry.status !== "saved")
       .map((entry) => ({ key: entry.key, src: entry.previewUrl })),
   ];
+  const photoCount = (saved?.images.length || 0) + pendingCount;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState(false);
@@ -182,7 +236,29 @@ function ItemForm({
   const categories = useResource<Lookup[]>("/categories");
   const locations = useResource<Lookup[]>("/locations");
   const created = !original && Boolean(saved);
-  const wizard = !original && !created;
+  const wizard = !created;
+  const found = fields.type === "FOUND";
+  const steps = stepsFor(fields.type);
+  const current = Math.min(step, steps.length);
+  const stepKey: StepKey = created ? "type" : steps[current - 1];
+  const nextStep = () => {
+    setError("");
+    setStep(Math.min(current + 1, steps.length));
+  };
+  const goTo = (key: StepKey) => {
+    setError("");
+    setStep(steps.indexOf(key) + 1);
+  };
+  const categoryName = categories.data?.data.find(
+    (row) => row.id === Number(fields.categoryId),
+  )?.name;
+  const locationName = locations.data?.data.find(
+    (row) => row.id === Number(fields.locationId),
+  )?.name;
+  const dateText = fields.eventDate
+    ? fields.eventDate.split("-").reverse().join("/")
+    : "";
+  const asked = questions.map((q) => q.trim()).filter(Boolean);
   useEffect(() => {
     stepTitle.current?.focus();
   }, [step]);
@@ -191,13 +267,25 @@ function ItemForm({
     setFieldErrors(errors);
     const first = Object.keys(errors)[0];
     if (first) {
-      if (wizard) setStep(2);
+      setStep(2);
       requestAnimationFrame(() =>
         form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus(),
       );
       return false;
     }
     return true;
+  }
+  function validateQuestions(form: HTMLFormElement) {
+    if (!found) return true;
+    const errors = questionErrors(questions);
+    setQuestionErrorMap(errors);
+    const first = Object.keys(errors).map(Number)[0];
+    if (first === undefined) return true;
+    setStep(steps.indexOf("questions") + 1);
+    requestAnimationFrame(() =>
+      form.querySelector<HTMLElement>(`[name="question-${first}"]`)?.focus(),
+    );
+    return false;
   }
   useEffect(() => {
     mounted.current = true;
@@ -218,6 +306,21 @@ function ItemForm({
     if (!String(fields[key]).trim()) return;
     setFieldErrors((errors) => touchItemField(fields, errors, key));
   };
+  function changeQuestions(next: string[]) {
+    setQuestions(next);
+    // Like the other fields: once a row shows an error, re-check it live.
+    if (Object.keys(questionErrorMap).length) {
+      const errors = questionErrors(next);
+      setQuestionErrorMap(
+        Object.fromEntries(
+          Object.keys(questionErrorMap)
+            .map(Number)
+            .filter((index) => errors[index])
+            .map((index) => [index, errors[index]]),
+        ),
+      );
+    }
+  }
   // Restore an unsent draft once, for new posts only.
   useEffect(() => {
     if (original || !userId) return;
@@ -226,11 +329,17 @@ function ItemForm({
     void (async () => {
       const photos = draft ? await loadDraftPhotos(userId) : [];
       if (cancelled) return;
-      if (draft && (hasContent(draft.fields) || photos.length)) {
+      if (
+        draft &&
+        (hasContent(draft.fields) ||
+          photos.length ||
+          draft.questions.some((question) => question.trim()))
+      ) {
         setFields(
           explicitType ? { ...draft.fields, type: initialType } : draft.fields,
         );
         setStep(draft.step);
+        if (draft.questions.length) setQuestions(draft.questions);
         if (photos.length) {
           const entries = photos.map((photo) => {
             const file = new File([photo.blob], photo.name, {
@@ -249,6 +358,7 @@ function ItemForm({
           changeQueue(() => entries);
         }
         setRestoredAt(draft.savedAt);
+        setDraftSavedAt(draft.savedAt);
       }
       draftReady.current = true;
     })();
@@ -266,15 +376,21 @@ function ItemForm({
     setStep(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialType]);
-  // Autosave text fields and the wizard step.
+  // Autosave text fields, questions and the wizard step.
   useEffect(() => {
     if (original || !userId || created || !draftReady.current) return;
     const timer = window.setTimeout(() => {
-      if (hasContent(fields) || queue.current.length)
-        saveDraft(userId, fields, step);
+      if (
+        hasContent(fields) ||
+        queue.current.length ||
+        questions.some((question) => question.trim())
+      ) {
+        const at = saveDraft(userId, fields, step, questions);
+        if (at) setDraftSavedAt(at);
+      }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [fields, step, files, original, userId, created]);
+  }, [fields, step, questions, files, original, userId, created]);
   // Autosave chosen photos (pending ones only).
   useEffect(() => {
     if (original || !userId || created || !draftReady.current) return;
@@ -299,8 +415,11 @@ function ItemForm({
     changeQueue(() => []);
     setFields({ ...empty, type: initialType });
     setFieldErrors({});
+    setQuestions([""]);
+    setQuestionErrorMap({});
     setStep(1);
     setRestoredAt(null);
+    setDraftSavedAt(null);
     setError("");
   }
   function dropFile(key: string) {
@@ -391,15 +510,19 @@ function ItemForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current || uncertain || pendingDeletion !== null) return;
-    if (wizard && step === 1) {
-      setError("");
-      setStep(2);
+    const form = event.currentTarget;
+    if (wizard && stepKey === "type") {
+      nextStep();
       return;
     }
-    if (!validateFields(event.currentTarget)) return;
-    if (wizard && step === 2) {
-      setError("");
-      setStep(3);
+    if (!validateFields(form)) return;
+    if (wizard && stepKey === "info") {
+      nextStep();
+      return;
+    }
+    if (!validateQuestions(form)) return;
+    if (wizard && stepKey === "questions") {
+      nextStep();
       return;
     }
     lock.current = true;
@@ -414,7 +537,6 @@ function ItemForm({
           eventDate: fields.eventDate,
           color: fields.color.trim() || null,
         };
-        const asked = questions.map((q) => q.trim()).filter(Boolean);
         if (
           fields.type === "FOUND" &&
           (original
@@ -496,7 +618,7 @@ function ItemForm({
       if (!original && userId) void clearDraft(userId);
       urls.current.forEach((url) => URL.revokeObjectURL(url));
       urls.current.clear();
-      toast(original ? "Đã lưu thay đổi." : "Đăng bài thành công.");
+      toast(original ? "Đã lưu thay đổi." : "Đăng tin thành công.");
       navigate(`/do-vat/${current!.id}`, { replace: true });
     } catch (e) {
       setError(errorText(e));
@@ -646,17 +768,59 @@ function ItemForm({
       </Select>
     );
   }
-  return (
-    <section
-      className={`page-section ${wizard && step < 3 ? "form-page" : "narrow"}`}
+  const lookupsMissing = !categories.data || !locations.data;
+  const heading = (key: StepKey, children: ReactNode) => (
+    <h2
+      ref={stepKey === key ? stepTitle : undefined}
+      tabIndex={-1}
+      className="pf-step-title"
     >
-      <Link
-        className="back-link"
-        to={original ? `/do-vat/${original.id}` : "/"}
-      >
-        ← Quay lại
-      </Link>
-      <h1>{original ? "Sửa tin đăng" : "Đăng tin mới"}</h1>
+      {children}
+    </h2>
+  );
+  const tips: Record<Exclude<StepKey, "review">, [string, string[]]> = {
+    type: [
+      "Mẹo chụp ảnh",
+      [
+        "Chụp toàn bộ món đồ trên nền trơn",
+        found
+          ? "Không chụp lộ đặc điểm bí mật bạn định hỏi"
+          : "Che thông tin cá nhân như tên, số thẻ",
+        "Ảnh đầu tiên sẽ là ảnh bìa",
+      ],
+    ],
+    info: [
+      "Viết tin dễ tìm",
+      [
+        "Tiêu đề có loại đồ và màu sắc",
+        found
+          ? "Ghi rõ nơi và thời điểm nhặt được"
+          : "Ghi rõ nơi và thời điểm bị mất",
+        found
+          ? "Cho biết đồ đang được giữ ở đâu"
+          : "Mô tả đặc điểm dễ nhận ra từ xa",
+      ],
+    ],
+    questions: ["Ai thấy gì?", []],
+  };
+  const firstTile = savedImages.length ? "saved" : "file";
+  return (
+    <section className="page-section pf">
+      <header className="pf-head">
+        <span className="eyebrow">ĐĂNG TIN</span>
+        <h1>
+          {original
+            ? "Sửa tin đăng"
+            : found
+              ? "Đăng tin nhặt được"
+              : "Đăng tin bị mất"}
+        </h1>
+        <p>
+          {original
+            ? "Thay đổi chỉ được lưu khi bạn bấm Lưu thay đổi ở bước cuối."
+            : "Mất khoảng 2 phút. Bản nháp được tự lưu trên máy này."}
+        </p>
+      </header>
       {savedMessage && (
         <div className="notice" role="status">
           Nội dung bài đăng đã được lưu. Nếu tải ảnh gặp lỗi, kiểm tra ảnh đã
@@ -664,21 +828,53 @@ function ItemForm({
           <Link to={`/do-vat/${saved?.id}`}>Xem bài đăng ↗</Link>
         </div>
       )}
-      <div className="form-layout">
+      {wizard && (
+        <ol className="pf-stepper" aria-label="Tiến trình đăng tin">
+          {steps.map((key, index) => {
+            const state =
+              index + 1 < current
+                ? "done"
+                : index + 1 === current
+                  ? "current"
+                  : "todo";
+            return (
+              <li
+                key={key}
+                className={state}
+                aria-current={state === "current" ? "step" : undefined}
+              >
+                <span className="pf-step-icon" aria-hidden="true">
+                  <Icon
+                    name={state === "done" ? "check" : STEP_META[key].icon}
+                    width="18"
+                    height="18"
+                  />
+                </span>
+                <span className="pf-step-text">
+                  <small>Bước {index + 1}</small>
+                  <strong>{STEP_META[key].label}</strong>
+                  {state === "done" && (
+                    <span className="sr-only"> (đã xong)</span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <div className="pf-layout">
         <form
           ref={formRef}
-          className="panel item-form"
+          className="pf-card"
           onSubmit={submit}
           noValidate
+          aria-label={original ? "Sửa tin đăng" : "Đăng tin"}
         >
-          {wizard && restoredAt !== null && (
+          {wizard && restoredAt !== null && !original && (
             <div className="draft-notice" role="status">
               <span>
                 <strong>Đã khôi phục bản nháp</strong> lưu lúc{" "}
-                {new Date(restoredAt).toLocaleTimeString("vi-VN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}{" "}
+                {clock(restoredAt)}{" "}
                 {new Date(restoredAt).toLocaleDateString("vi-VN")}.
               </span>
               <button type="button" className="link-button" onClick={startOver}>
@@ -686,105 +882,269 @@ function ItemForm({
               </button>
             </div>
           )}
-          {wizard && (
-            <>
-              <div className="wizard-heading">
-                <h2 ref={stepTitle} tabIndex={-1}>
-                  {
-                    [
-                      "Bạn muốn đăng gì?",
-                      "Thông tin đồ vật",
-                      "Kiểm tra trước khi đăng",
-                    ][step - 1]
-                  }
-                </h2>
-                <span>{step} / 3</span>
-              </div>
-              <ol className="wizard-progress" aria-label="Tiến trình đăng bài">
-                {["Loại bài & ảnh", "Thông tin", "Xem trước"].map(
-                  (label, index) => (
-                    <li
-                      key={label}
-                      className={index < step ? "complete" : ""}
-                      aria-current={index + 1 === step ? "step" : undefined}
-                    >
-                      <span>{index + 1}</span>
-                      {label}
-                    </li>
-                  ),
-                )}
-              </ol>
-            </>
-          )}
-          <div hidden={wizard && step !== 1}>
-            {!original && (
-              <fieldset className="type-choices" disabled={busy || created}>
-                <legend>Loại bài đăng</legend>
-                {(["LOST", "FOUND"] as const).map((type) => (
-                  <label
-                    key={type}
-                    className={fields.type === type ? "selected" : ""}
-                  >
-                    <input
-                      type="radio"
-                      name="type"
-                      value={type}
-                      checked={fields.type === type}
-                      onChange={() => set("type", type)}
-                    />
+
+          {/* Step 1: type and photos */}
+          <div className="pf-step" hidden={stepKey !== "type"}>
+            {heading("type", "Bạn muốn đăng gì?")}
+            <fieldset
+              className="pf-types"
+              disabled={busy || created || Boolean(original)}
+            >
+              <legend className="sr-only">Loại tin đăng</legend>
+              {(["LOST", "FOUND"] as const).map((type) => (
+                <label
+                  key={type}
+                  className={`pf-type ${type === "LOST" ? "lost" : "found"}${
+                    fields.type === type ? " selected" : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="type"
+                    value={type}
+                    checked={fields.type === type}
+                    onChange={() => set("type", type)}
+                  />
+                  <span className="pf-type-icon" aria-hidden="true">
                     <Icon
                       name={type === "LOST" ? "search" : "box"}
-                      width="40"
-                      height="40"
+                      width="24"
+                      height="24"
                     />
+                  </span>
+                  <span className="pf-type-text">
                     <strong>
                       {type === "LOST" ? "Tôi bị mất đồ" : "Tôi nhặt được đồ"}
                     </strong>
-                  </label>
-                ))}
-              </fieldset>
-            )}
-          </div>
-          <fieldset hidden={wizard && step !== 2} disabled={busy || created}>
-            <legend className={wizard ? "sr-only" : undefined}>
-              Thông tin đồ vật
-            </legend>
+                    <small>
+                      {type === "LOST"
+                        ? "Mô tả món đồ để người nhặt được nhận ra và liên hệ bạn."
+                        : "Đăng để chủ nhân tìm thấy. Bạn sẽ đặt câu hỏi xác minh để chắc chắn trả đúng người."}
+                    </small>
+                  </span>
+                  <span className="pf-radio" aria-hidden="true" />
+                </label>
+              ))}
+            </fieldset>
             {original && (
-              <small className="muted">
-                Loại bài đăng được giữ nguyên sau khi tạo.
-              </small>
+              <p className="field-hint">
+                Loại tin được giữ nguyên sau khi tạo.
+              </p>
             )}
-            <Input
-              label="Tiêu đề"
-              name="title"
-              error={fieldErrors.title}
-              value={fields.title}
-              onChange={(e) => set("title", e.target.value)}
-              onBlur={() => touch("title")}
-              placeholder="Ví dụ: Nhặt được bình nước màu xanh ở thư viện"
-              required
-            />
-            <div className="form-row">
+            <section className="pf-photos" aria-labelledby="pf-photos-title">
+              <div className="pf-section-head">
+                <h3 id="pf-photos-title">
+                  Hình ảnh <span className="pf-chip">tùy chọn</span>
+                </h3>
+                <span className="pf-counter">{photoCount}/5 ảnh</span>
+              </div>
+              <p className="pf-lead">
+                Ảnh rõ nét giúp chủ nhân nhận ra đồ nhanh hơn. Che hoặc cắt bỏ
+                thông tin cá nhân (tên, số thẻ…).
+              </p>
+              <div className="pf-photo-grid">
+                {savedImages.map((image, index) => (
+                  <div
+                    className="pf-photo"
+                    key={image.id}
+                    data-image-id={image.id}
+                  >
+                    <ItemImage src={image.url} title="Ảnh đã lưu" />
+                    <button
+                      type="button"
+                      className="pf-photo-remove"
+                      disabled={busy || pendingDeletion !== null}
+                      onClick={() => setDeleting(image.id)}
+                      aria-label={`Xóa ảnh đã lưu ${index + 1}`}
+                    >
+                      <Icon name="close" width="14" height="14" />
+                    </button>
+                    {index === 0 && <span className="pf-cover">Ảnh bìa</span>}
+                    {pendingDeletion === image.id && (
+                      <small className="pf-photo-state" role="status">
+                        Chưa xác định kết quả xóa
+                      </small>
+                    )}
+                  </div>
+                ))}
+                {files.map((entry, index) => (
+                  <div
+                    className="pf-photo"
+                    key={entry.key}
+                    data-image-id={entry.image?.id}
+                    data-upload-key={entry.key}
+                    data-upload-status={entry.status}
+                  >
+                    <img src={entry.previewUrl} alt={`Ảnh chọn ${index + 1}`} />
+                    {entry.status === "saved" ? (
+                      <button
+                        type="button"
+                        className="pf-photo-remove"
+                        disabled={busy || pendingDeletion !== null}
+                        onClick={() => setDeleting(entry.image!.id)}
+                        aria-label={`Xóa ảnh đã lưu ${index + 1}`}
+                      >
+                        <Icon name="close" width="14" height="14" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pf-photo-remove"
+                        disabled={busy || entry.status === "uncertain"}
+                        onClick={() => dropFile(entry.key)}
+                        aria-label={`Bỏ ảnh chờ tải ${index + 1}`}
+                      >
+                        <Icon name="close" width="14" height="14" />
+                      </button>
+                    )}
+                    {firstTile === "file" && index === 0 && (
+                      <span className="pf-cover">Ảnh bìa</span>
+                    )}
+                    {entry.status === "uploading" && (
+                      <span
+                        className={`upload-progress${entry.progress ? "" : " indeterminate"}`}
+                        role="progressbar"
+                        aria-label={`Tiến độ tải ảnh ${index + 1}`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round((entry.progress || 0) * 100)}
+                      >
+                        <span
+                          style={{
+                            width: `${Math.round((entry.progress || 0) * 100)}%`,
+                          }}
+                        />
+                      </span>
+                    )}
+                    {(pendingDeletion === entry.image?.id ||
+                      ["uploading", "failed", "uncertain"].includes(
+                        entry.status,
+                      )) && (
+                      <small
+                        role={entry.status === "failed" ? "alert" : "status"}
+                        className={`pf-photo-state upload-state-${entry.status}`}
+                      >
+                        {pendingDeletion === entry.image?.id
+                          ? "Chưa xác định kết quả xóa"
+                          : entry.status === "uploading"
+                            ? entry.progress
+                              ? `Đang tải… ${Math.round(entry.progress * 100)}%`
+                              : "Đang tải…"
+                            : entry.status === "failed"
+                              ? `${uploadLabels[entry.status]}: ${errorText(entry.error)}`
+                              : uploadLabels[entry.status]}
+                      </small>
+                    )}
+                    {entry.status === "failed" && (
+                      <button
+                        type="button"
+                        className="pf-photo-retry"
+                        disabled={busy || uncertain || pendingDeletion !== null}
+                        onClick={() => formRef.current?.requestSubmit()}
+                      >
+                        Thử lại ảnh lỗi
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <label
+                  className={`pf-add-photo${dragging ? " dragging" : ""}${
+                    busy || pendingDeletion !== null || photoCount >= 5
+                      ? " disabled"
+                      : ""
+                  }`}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragging(false);
+                    if (busy || photoCount >= 5) return;
+                    chooseFiles(event.dataTransfer.files);
+                  }}
+                >
+                  <input
+                    type="file"
+                    className="sr-only"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    multiple
+                    disabled={
+                      busy || pendingDeletion !== null || photoCount >= 5
+                    }
+                    onChange={(e) => {
+                      chooseFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                  <Icon name="plus" width="26" height="26" />
+                  <strong>
+                    {photoCount >= 5 ? "Đã đủ 5 ảnh" : "Thêm ảnh"}
+                  </strong>
+                  <small>Kéo thả hoặc bấm để chọn</small>
+                  <small>JPG, PNG, GIF, WebP · tối đa 5 MiB</small>
+                </label>
+              </div>
+              {preparing > 0 && (
+                <p className="upload-preparing" role="status">
+                  Đang chuẩn bị {preparing} ảnh…
+                </p>
+              )}
+              {files.length > 0 && !busy && preparing === 0 && (
+                <p className="upload-summary" role="status">
+                  {uploadSummary(files)}
+                </p>
+              )}
+            </section>
+          </div>
+
+          {/* Step 2: item details */}
+          <fieldset
+            className="pf-step"
+            hidden={stepKey !== "info"}
+            disabled={busy || created}
+          >
+            <legend className="sr-only">Thông tin đồ vật</legend>
+            {heading("info", "Thông tin đồ vật")}
+            <p className="pf-lead">
+              Những thông tin này hiển thị công khai trên trang Khám phá.
+            </p>
+            <div className="pf-grid">
+              <div className="pf-full">
+                <Input
+                  label="Tiêu đề"
+                  name="title"
+                  error={fieldErrors.title}
+                  value={fields.title}
+                  maxLength={TITLE_MAX}
+                  onChange={(e) => set("title", e.target.value)}
+                  onBlur={() => touch("title")}
+                  placeholder={
+                    found
+                      ? "Ví dụ: Ô dù gấp màu xanh navy"
+                      : "Ví dụ: Tai nghe AirPods Pro hộp trắng"
+                  }
+                  hint={`Ngắn gọn: loại đồ + màu/hiệu. ${chars(fields.title)}/${TITLE_MAX} ký tự`}
+                  required
+                />
+              </div>
               {lookupSelect("categoryId", "Danh mục", categories.data?.data)}
               {lookupSelect(
                 "locationId",
-                fields.type === "FOUND"
-                  ? "Địa điểm nhặt được"
-                  : "Địa điểm bị mất",
+                found ? "Địa điểm nhặt được" : "Địa điểm bị mất",
                 locations.data?.data,
               )}
-            </div>
-            {Boolean(categories.error || locations.error) && (
-              <ErrorState
-                error={categories.error || locations.error}
-                retry={invalidate}
-              />
-            )}
-            <div className="form-row">
+              {Boolean(categories.error || locations.error) && (
+                <div className="pf-full">
+                  <ErrorState
+                    error={categories.error || locations.error}
+                    retry={invalidate}
+                  />
+                </div>
+              )}
               <Input
-                label={
-                  fields.type === "FOUND" ? "Ngày nhặt được" : "Ngày bị mất"
-                }
+                label={found ? "Ngày nhặt được" : "Ngày bị mất"}
                 type="date"
                 name="eventDate"
                 error={fieldErrors.eventDate}
@@ -796,289 +1156,298 @@ function ItemForm({
                 required
               />
               <Input
-                label="Màu sắc (tùy chọn)"
+                label={
+                  <>
+                    Màu sắc <span className="pf-chip">tùy chọn</span>
+                  </>
+                }
                 name="color"
                 error={fieldErrors.color}
                 value={fields.color}
+                placeholder="Ví dụ: Xanh navy"
                 onChange={(e) => set("color", e.target.value)}
               />
-            </div>
-            <Textarea
-              label="Mô tả đồ vật"
-              name="description"
-              error={fieldErrors.description}
-              value={fields.description}
-              onChange={(e) => set("description", e.target.value)}
-              onBlur={() => touch("description")}
-              rows={5}
-              required
-            />
-            <small className="muted">
-              Đây là nội dung công khai. Giữ lại đặc điểm bí mật để xác minh khi
-              nhận đồ.
-            </small>
-            {fields.type === "FOUND" && (
-              <div className="verify-editor">
-                <div className="verify-head">
-                  <strong>
-                    <Icon name="shield" /> Câu hỏi xác minh (tùy chọn)
-                  </strong>
-                  <span className="muted">
-                    Người nhận phải trả lời trước khi gửi yêu cầu. Chỉ bạn thấy
-                    câu trả lời.
-                  </span>
-                </div>
-                {questions.map((question, index) => (
-                  <div className="verify-row" key={index}>
-                    <Input
-                      label={`Câu hỏi ${index + 1}`}
-                      value={question}
-                      maxLength={200}
-                      placeholder={
-                        [
-                          "Ví dụ: Bên trong có những gì?",
-                          "Ví dụ: Móc khóa hình gì?",
-                          "Ví dụ: Ốp lưng màu gì?",
-                        ][index]
-                      }
-                      onChange={(e) =>
-                        setQuestions((old) =>
-                          old.map((value, i) =>
-                            i === index ? e.target.value : value,
-                          ),
-                        )
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Xóa câu hỏi ${index + 1}`}
-                      onClick={() =>
-                        setQuestions((old) => old.filter((_, i) => i !== index))
-                      }
-                    >
-                      <Icon name="close" width="16" height="16" />
-                    </button>
-                  </div>
-                ))}
-                {questions.length < 3 && (
-                  <button
-                    type="button"
-                    className="button secondary small"
-                    onClick={() => setQuestions((old) => [...old, ""])}
-                  >
-                    <Icon name="plus" width="16" height="16" /> Thêm câu hỏi
-                  </button>
-                )}
+              <div className="pf-full">
+                <Textarea
+                  label="Mô tả"
+                  name="description"
+                  error={fieldErrors.description}
+                  value={fields.description}
+                  onChange={(e) => set("description", e.target.value)}
+                  onBlur={() => touch("description")}
+                  placeholder={
+                    found
+                      ? "Nhặt được ở đâu, lúc nào, đang giữ ở đâu…"
+                      : "Mất ở đâu, lúc nào, đặc điểm dễ nhận ra…"
+                  }
+                  rows={4}
+                  required
+                />
               </div>
-            )}
-          </fieldset>
-          <section className="image-editor" hidden={wizard && step !== 1}>
-            <h2>
-              Hình ảnh <span className="muted">(tùy chọn)</span>
-            </h2>
-            <p className="muted">
-              Tối đa 5 ảnh · JPG, PNG, GIF, WebP · Mỗi ảnh tối đa 5 MiB
+            </div>
+            <p className="pf-secret-note">
+              <Icon name="lock" width="16" height="16" />
+              <span>
+                {found
+                  ? "Đừng ghi đặc điểm bí mật (đồ bên trong, chữ khắc, vết xước…). Hãy dùng chúng làm câu hỏi xác minh ở bước sau."
+                  : "Đừng ghi đặc điểm bí mật (đồ bên trong, chữ khắc, vết xước…). Giữ chúng để kiểm tra người liên hệ có thật sự nhặt được đồ của bạn."}
+              </span>
             </p>
-            <div className="image-previews">
-              {saved?.images
-                .filter(
-                  (image) =>
-                    !files.some((entry) => entry.image?.id === image.id),
-                )
-                .map((image) => (
-                  <div key={image.id} data-image-id={image.id}>
-                    <ItemImage src={image.url} title="Ảnh đã lưu" />
-                    <button
-                      type="button"
-                      className="image-remove"
-                      disabled={busy || pendingDeletion !== null}
-                      onClick={() => setDeleting(image.id)}
-                      aria-label="Xóa ảnh đã lưu"
-                    >
-                      ×
-                    </button>
-                    <small>
-                      {pendingDeletion === image.id
-                        ? "Chưa xác định kết quả xóa"
-                        : "Đã lưu"}
-                    </small>
-                  </div>
-                ))}
-              {files.map((entry, index) => (
-                <div
-                  key={entry.key}
-                  data-image-id={entry.image?.id}
-                  data-upload-key={entry.key}
-                  data-upload-status={entry.status}
-                >
-                  <img src={entry.previewUrl} alt={`Ảnh chọn ${index + 1}`} />
-                  {entry.status === "saved" ? (
-                    <button
-                      type="button"
-                      className="image-remove"
-                      disabled={busy || pendingDeletion !== null}
-                      onClick={() => setDeleting(entry.image!.id)}
-                      aria-label="Xóa ảnh đã lưu"
-                    >
-                      ×
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="image-remove"
-                      disabled={busy || entry.status === "uncertain"}
-                      onClick={() => dropFile(entry.key)}
-                      aria-label={`Bỏ ảnh chờ tải ${index + 1}`}
-                    >
-                      ×
-                    </button>
-                  )}
-                  {entry.status === "uploading" && (
-                    <span
-                      className={`upload-progress${entry.progress ? "" : " indeterminate"}`}
-                      role="progressbar"
-                      aria-label={`Tiến độ tải ảnh ${index + 1}`}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.round((entry.progress || 0) * 100)}
-                    >
-                      <span
-                        style={{
-                          width: `${Math.round((entry.progress || 0) * 100)}%`,
-                        }}
-                      />
-                    </span>
-                  )}
-                  <small
-                    role={entry.status === "failed" ? "alert" : "status"}
-                    className={`upload-state upload-state-${entry.status}`}
-                  >
-                    {(entry.status === "pending" || entry.status === "saved") &&
-                      pendingDeletion !== entry.image?.id && (
-                        <Icon name="check" width="14" height="14" />
-                      )}
-                    {pendingDeletion === entry.image?.id
-                      ? "Chưa xác định kết quả xóa"
-                      : entry.status === "uploading"
-                        ? entry.progress
-                          ? `Đang tải lên… ${Math.round(entry.progress * 100)}%`
-                          : "Đang tải lên…"
-                        : uploadLabels[entry.status]}
-                  </small>
-                  {entry.status === "failed" && (
-                    <>
-                      <small className="error-text">
-                        {errorText(entry.error)}
-                      </small>
+          </fieldset>
+
+          {/* Step 3 (FOUND only): verification questions */}
+          {found && (
+            <fieldset
+              className="pf-step"
+              hidden={stepKey !== "questions"}
+              disabled={busy || created}
+            >
+              <legend className="sr-only">Câu hỏi xác minh</legend>
+              <div className="pf-section-head">
+                {heading(
+                  "questions",
+                  <>
+                    Câu hỏi xác minh{" "}
+                    <span className="pf-chip required">bắt buộc</span>
+                  </>,
+                )}
+                <span className="pf-counter">{questions.length}/3 câu hỏi</span>
+              </div>
+              <div className="pf-proof-banner">
+                <Icon name="shield" width="24" height="24" />
+                <div>
+                  <strong>Câu trả lời chính là bằng chứng sở hữu</strong>
+                  <p>
+                    Người muốn nhận lại đồ phải trả lời các câu hỏi này. Chỉ bạn
+                    và quản trị viên thấy câu trả lời; bạn so với món đồ thật
+                    rồi quyết định duyệt hay từ chối.
+                  </p>
+                </div>
+              </div>
+              <ol className="pf-questions">
+                {questions.map((question, index) => {
+                  const id = `pf-question-${index}`;
+                  const message = questionErrorMap[index];
+                  return (
+                    <li className="pf-question" key={index}>
+                      <span className="pf-q-number" aria-hidden="true">
+                        {index + 1}
+                      </span>
+                      <div className="pf-q-field">
+                        <label htmlFor={id} className="sr-only">
+                          Câu hỏi {index + 1}
+                        </label>
+                        <input
+                          id={id}
+                          name={`question-${index}`}
+                          value={question}
+                          maxLength={QUESTION_MAX}
+                          aria-invalid={Boolean(message)}
+                          aria-describedby={`${id}-count${message ? ` ${id}-error` : ""}`}
+                          placeholder={
+                            [
+                              "Ví dụ: Bên trong có những gì?",
+                              "Ví dụ: Móc khóa hình gì?",
+                              "Ví dụ: Ốp lưng dán sticker hình gì?",
+                            ][index]
+                          }
+                          onChange={(e) =>
+                            changeQuestions(
+                              questions.map((value, i) =>
+                                i === index ? e.target.value : value,
+                              ),
+                            )
+                          }
+                        />
+                        <small id={`${id}-count`} className="pf-q-count">
+                          {chars(question)}/{QUESTION_MAX}
+                        </small>
+                        {message && (
+                          <small id={`${id}-error`} className="error-text">
+                            {message}
+                          </small>
+                        )}
+                      </div>
                       <button
                         type="button"
-                        className="button secondary"
-                        disabled={busy || uncertain || pendingDeletion !== null}
-                        onClick={() => formRef.current?.requestSubmit()}
+                        className="pf-q-remove"
+                        aria-label={`Xóa câu hỏi ${index + 1}`}
+                        disabled={questions.length <= 1}
+                        onClick={() => {
+                          changeQuestions(
+                            questions.filter((_, i) => i !== index),
+                          );
+                          setQuestionErrorMap({});
+                        }}
                       >
-                        Thử lại ảnh lỗi
+                        <Icon name="close" width="16" height="16" />
                       </button>
-                    </>
-                  )}
+                    </li>
+                  );
+                })}
+              </ol>
+              {questions.length < 3 && (
+                <button
+                  type="button"
+                  className="pf-add-question"
+                  onClick={() => {
+                    changeQuestions([...questions, ""]);
+                    requestAnimationFrame(() =>
+                      formRef.current
+                        ?.querySelector<HTMLElement>(
+                          `[name="question-${questions.length}"]`,
+                        )
+                        ?.focus(),
+                    );
+                  }}
+                >
+                  <Icon name="plus" width="18" height="18" /> Thêm câu hỏi{" "}
+                  <small>(tối đa 3)</small>
+                </button>
+              )}
+              <div className="pf-examples">
+                <div className="pf-example good">
+                  <strong>
+                    <Icon name="check" width="16" height="16" /> Câu hỏi tốt
+                  </strong>
+                  <p>
+                    Chi tiết chỉ chủ nhân biết, không thấy được trong ảnh hay mô
+                    tả.
+                  </p>
+                  <p className="pf-example-quote">
+                    “Trong ví có những thẻ gì?”
+                    <br />
+                    “Ốp lưng dán sticker hình gì?”
+                  </p>
                 </div>
-              ))}
-            </div>
-            {preparing > 0 && (
-              <p className="upload-preparing" role="status">
-                Đang chuẩn bị {preparing} ảnh…
+                <div className="pf-example bad">
+                  <strong>
+                    <Icon name="close" width="16" height="16" /> Nên tránh
+                  </strong>
+                  <p>Thông tin ai cũng thấy hoặc đoán được.</p>
+                  <p className="pf-example-quote">
+                    “Ví màu gì?”
+                    <br />
+                    “Đồ bị mất ở đâu?”
+                  </p>
+                </div>
+              </div>
+            </fieldset>
+          )}
+
+          {/* Last step: review */}
+          {wizard && stepKey === "review" && (
+            <section className="pf-step" aria-label="Xem trước tin đăng">
+              {heading("review", "Kiểm tra lần cuối")}
+              <p className="pf-lead">
+                Đây là cách tin của bạn hiển thị. Bấm “Sửa” ở từng phần nếu cần
+                thay đổi.
               </p>
-            )}
-            {files.length > 0 && !busy && preparing === 0 && (
-              <p className="upload-summary" role="status">
-                {uploadSummary(files)}
-              </p>
-            )}
-            <Input
-              label="Thêm ảnh"
-              type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
-              multiple
-              disabled={
-                busy ||
-                pendingDeletion !== null ||
-                (saved?.images.length || 0) + pendingCount >= 5
-              }
-              onChange={(e) => {
-                chooseFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </section>
-          {wizard && step === 3 && (
-            <section className="post-preview" aria-label="Xem trước bài đăng">
-              <ImageCarousel
-                images={previewImages}
-                selected={previewSelection}
-                onSelect={setPreviewSelection}
-              />
-              <span className={`badge status-${fields.type.toLowerCase()}`}>
-                {fields.type === "FOUND" ? "Nhặt được" : "Bị mất"}
-              </span>
-              <h2>{fields.title}</h2>
-              <dl className="preview-facts">
+              <article className="pf-review-card">
+                <span className="pf-review-image">
+                  <ItemImage
+                    src={previewImages[0]?.src}
+                    title={fields.title || "Ảnh bìa"}
+                    category={categoryName}
+                  />
+                </span>
                 <div>
-                  <dt>Danh mục</dt>
-                  <dd>
-                    {
-                      categories.data?.data.find(
-                        (row) => row.id === Number(fields.categoryId),
-                      )?.name
-                    }
-                  </dd>
+                  <div className="pf-review-chips">
+                    <StatusBadge status={fields.type} group="itemTypeShort" />
+                    <StatusBadge
+                      status={original?.status ?? "OPEN"}
+                      group="item"
+                    />
+                  </div>
+                  <h3>{fields.title.trim()}</h3>
+                  <p className="pf-review-description">
+                    {fields.description.trim()}
+                  </p>
+                  <ul className="pf-review-meta">
+                    <li>
+                      <Icon name="pin" width="16" height="16" />
+                      {locationName || "Chưa rõ địa điểm"}
+                    </li>
+                    <li>
+                      <Icon name="calendar" width="16" height="16" />
+                      {dateText}
+                    </li>
+                    {categoryName && (
+                      <li>
+                        <Icon name="grid" width="16" height="16" />
+                        {categoryName}
+                      </li>
+                    )}
+                    <li>
+                      <Icon name="image" width="16" height="16" />
+                      {photoCount} ảnh
+                    </li>
+                  </ul>
                 </div>
-                {fields.color.trim() && (
+              </article>
+              <section
+                className="pf-review-block"
+                aria-label="Thông tin đồ vật"
+              >
+                <header>
+                  <h3>
+                    <Icon name="list" width="18" height="18" /> Thông tin đồ vật
+                  </h3>
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => goTo("info")}
+                  >
+                    Sửa<span className="sr-only"> thông tin đồ vật</span>
+                  </button>
+                </header>
+                <dl className="pf-review-facts">
                   <div>
                     <dt>Màu sắc</dt>
-                    <dd>{fields.color.trim()}</dd>
+                    <dd>{fields.color.trim() || "Không ghi"}</dd>
                   </div>
-                )}
-                {fields.type === "FOUND" && questions.some((q) => q.trim()) && (
                   <div>
-                    <dt>Câu hỏi xác minh</dt>
-                    <dd>{questions.filter((q) => q.trim()).length} câu</dd>
+                    <dt>Danh mục</dt>
+                    <dd>{categoryName || "—"}</dd>
                   </div>
-                )}
-                <div>
-                  <dt>Địa điểm</dt>
-                  <dd>
-                    {
-                      locations.data?.data.find(
-                        (row) => row.id === Number(fields.locationId),
-                      )?.name
-                    }
-                  </dd>
-                </div>
-                <div>
-                  <dt>
-                    {fields.type === "FOUND" ? "Ngày nhặt được" : "Ngày bị mất"}
-                  </dt>
-                  <dd>{fields.eventDate.split("-").reverse().join("/")}</dd>
-                </div>
-                <div className="preview-description">
-                  <dt>Mô tả đồ vật</dt>
-                  <dd>{fields.description.trim()}</dd>
-                </div>
-              </dl>
-              <p className="notice">
-                <Icon name="shield" /> Nội dung này sẽ hiển thị công khai. Giữ
-                lại đặc điểm bí mật để xác minh sở hữu.
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => setStep(2)}
-              >
-                Chỉnh sửa thông tin
-              </Button>
+                  <div>
+                    <dt>Địa điểm</dt>
+                    <dd>{locationName || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>{found ? "Ngày nhặt được" : "Ngày bị mất"}</dt>
+                    <dd>{dateText || "—"}</dd>
+                  </div>
+                </dl>
+              </section>
+              {found && (
+                <section
+                  className="pf-review-block"
+                  aria-label="Câu hỏi xác minh"
+                >
+                  <header>
+                    <h3>
+                      <Icon name="shield" width="18" height="18" /> Câu hỏi xác
+                      minh · {asked.length} câu
+                    </h3>
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() => goTo("questions")}
+                    >
+                      Sửa<span className="sr-only"> câu hỏi xác minh</span>
+                    </button>
+                  </header>
+                  <ol className="pf-review-questions">
+                    {asked.map((question, index) => (
+                      <li key={index}>{question}</li>
+                    ))}
+                  </ol>
+                </section>
+              )}
             </section>
           )}
+
           {error && (
             <p className="inline-error" role="alert">
               {error}
@@ -1115,99 +1484,140 @@ function ItemForm({
               )}
             </div>
           )}
-          <div className="actions">
-            {wizard && step > 1 ? (
+          <div className="pf-actions">
+            {wizard && current > 1 && (
               <Button
                 type="button"
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
                   setError("");
-                  setStep(step - 1);
+                  setStep(current - 1);
                 }}
               >
-                ← Quay lại
+                <Icon name="arrowLeft" width="18" height="18" /> Quay lại
               </Button>
-            ) : (
-              <Link
-                className="button secondary"
-                to={saved ? `/do-vat/${saved.id}` : "/"}
-              >
-                Quay lại
+            )}
+            {!wizard && saved && (
+              <Link className="button secondary" to={`/do-vat/${saved.id}`}>
+                Xem bài đã tạo
               </Link>
             )}
+            <span className="pf-spacer" />
+            {!original && !created && draftSavedAt !== null && (
+              <span className="pf-draft" role="status">
+                <Icon name="check" width="16" height="16" /> Đã lưu nháp lúc{" "}
+                {clock(draftSavedAt)}
+              </span>
+            )}
             <Button
+              className="pf-next"
               disabled={
                 busy ||
                 uncertain ||
                 pendingDeletion !== null ||
-                (!created &&
-                  (!wizard || step !== 1) &&
-                  (!categories.data || !locations.data))
+                (!created && stepKey !== "type" && lookupsMissing)
               }
             >
               {busy
                 ? "Đang lưu…"
                 : created
                   ? pendingCount
-                    ? "Tải ảnh cho bài đã tạo →"
-                    : "Xem bài đã tạo →"
-                  : original
-                    ? "Lưu thay đổi →"
-                    : step === 1
-                      ? "Tiếp tục →"
-                      : step === 2
-                        ? "Xem trước →"
-                        : "Đăng bài →"}
+                    ? "Tải ảnh cho bài đã tạo"
+                    : "Xem bài đã tạo"
+                  : stepKey === "review"
+                    ? original
+                      ? "Lưu thay đổi"
+                      : "Đăng tin"
+                    : "Tiếp tục"}
+              {!busy && <Icon name="arrow" width="18" height="18" />}
             </Button>
           </div>
         </form>
-        {wizard && step < 3 && (
-          <aside className="form-preview" aria-label="Thẻ bài đăng xem nhanh">
-            <span>XEM NHANH</span>
-            <div className="item-card preview-card">
-              <div className="card-image">
-                {previews[0] ? (
-                  <img src={previews[0]} alt="" />
-                ) : (
-                  <div className="image-fallback">
-                    <Icon name="image" width="40" height="40" />
-                    <small>Chưa có hình ảnh</small>
+        <aside className="pf-side" aria-label="Xem nhanh và mẹo">
+          {stepKey !== "review" ? (
+            <>
+              <section className="pf-side-card pf-preview">
+                <h2>
+                  <Icon name="eye" width="16" height="16" /> Xem nhanh trên
+                  trang Khám phá
+                </h2>
+                <div className="pf-preview-card">
+                  <div className="pf-preview-image">
+                    <ItemImage
+                      src={previewImages[0]?.src}
+                      title={fields.title.trim() || "Ảnh bìa"}
+                      category={categoryName}
+                    />
+                    <StatusBadge status={fields.type} group="itemTypeShort" />
                   </div>
-                )}
-                <span className={`badge status-${fields.type.toLowerCase()}`}>
-                  {fields.type === "FOUND" ? "Đồ nhặt được" : "Đồ bị mất"}
-                </span>
-                <span className="card-punch" aria-hidden="true" />
-              </div>
-              <div className="card-content">
-                <span className="card-meta">
-                  {categories.data?.data.find(
-                    (row) => row.id === Number(fields.categoryId),
-                  )?.name || "Danh mục"}{" "}
-                  ·{" "}
-                  {fields.eventDate
-                    ? fields.eventDate.split("-").reverse().join("/")
-                    : "dd/mm/yyyy"}
-                </span>
-                <h3>{fields.title.trim() || "Tiêu đề bài đăng"}</h3>
-                <p className="card-location">
-                  <Icon name="pin" />{" "}
-                  {locations.data?.data.find(
-                    (row) => row.id === Number(fields.locationId),
-                  )?.name || "Địa điểm"}
-                </p>
-                <div className="card-bottom">
-                  <span className="badge status-open">Đang mở</span>
+                  <div className="pf-preview-body">
+                    <small>
+                      {categoryName || "Danh mục"} · {dateText || "dd/mm/yyyy"}
+                    </small>
+                    <strong>{fields.title.trim() || "Tiêu đề bài đăng"}</strong>
+                    <span className="pf-preview-place">
+                      <Icon name="pin" width="14" height="14" />{" "}
+                      {locationName || "Địa điểm"}
+                    </span>
+                    <span className="badge status-open">Đang mở</span>
+                  </div>
                 </div>
-              </div>
-            </div>
-            <p>
-              Thẻ này sẽ hiện trên trang Khám phá. Ảnh rõ nét và tiêu đề cụ thể
-              giúp chủ nhân nhận ra đồ nhanh hơn.
-            </p>
-          </aside>
-        )}
+              </section>
+              <section className="pf-side-card pf-tips">
+                <h2>
+                  <Icon
+                    name={stepKey === "questions" ? "lock" : "sparkle"}
+                    width="18"
+                    height="18"
+                  />{" "}
+                  {tips[stepKey][0]}
+                </h2>
+                {stepKey === "questions" ? (
+                  <p className="pf-who">
+                    <Icon name="lock" width="16" height="16" />
+                    <span>
+                      <strong>Chỉ bạn và quản trị viên</strong> thấy câu trả lời
+                    </span>
+                  </p>
+                ) : (
+                  <ul>
+                    {tips[stepKey][1].map((tip) => (
+                      <li key={tip}>
+                        <Icon name="check" width="16" height="16" />
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          ) : (
+            <section className="pf-side-card pf-tips">
+              <h2>
+                <Icon name="bell" width="18" height="18" /> Sau khi đăng
+              </h2>
+              <ul>
+                <li>
+                  <Icon name="check" width="16" height="16" />
+                  {found
+                    ? "AI tự so khớp với các tin Bị mất và báo cho chủ nhân"
+                    : "AI tự so khớp với các tin Nhặt được và báo cho bạn"}
+                </li>
+                <li>
+                  <Icon name="check" width="16" height="16" />
+                  {found
+                    ? "Bạn nhận thông báo khi có người gửi yêu cầu"
+                    : "Bạn nhận thông báo khi có người báo nhặt được"}
+                </li>
+                <li>
+                  <Icon name="check" width="16" height="16" />
+                  Bạn có thể sửa hoặc đóng tin bất cứ lúc nào
+                </li>
+              </ul>
+            </section>
+          )}
+        </aside>
       </div>
       {deleting !== null && (
         <ConfirmDialog

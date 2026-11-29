@@ -5,9 +5,12 @@ import { contactInput, appointmentInput, disputeInput } from '../validation/enga
 import { createEngagementService, viewerKey } from '../services/engagement.service.js';
 
 const base = { title: 'Ví', type: 'FOUND', categoryId: 1, locationId: 1, eventDate: '2026-10-01', description: 'x' };
-test('verification questions: FOUND only, max three, trimmed and unique', () => {
+test('verification questions: FOUND requires 1-3, trimmed and unique; LOST has none', () => {
   assert.deepEqual(validateCreateItem({ ...base, verificationQuestions: [' Màu? ', 'Bên trong?'] }).verificationQuestions, ['Màu?', 'Bên trong?']);
-  assert.equal(validateCreateItem(base).verificationQuestions, undefined);
+  assert.deepEqual(validateCreateItem({ ...base, verificationQuestions: ['a', 'b', 'c'] }).verificationQuestions, ['a', 'b', 'c']);
+  assert.throws(() => validateCreateItem(base), (error) => error.status === 400);
+  assert.throws(() => validateCreateItem({ ...base, verificationQuestions: [] }), (error) => error.status === 400);
+  assert.equal(validateCreateItem({ ...base, type: 'LOST' }).verificationQuestions, undefined);
   for (const bad of [['a', 'b', 'c', 'd'], ['a', 'A'], [''], 'a', ['x'.repeat(201)]]) {
     assert.throws(() => validateCreateItem({ ...base, verificationQuestions: bad }), (error) => error.status === 400);
   }

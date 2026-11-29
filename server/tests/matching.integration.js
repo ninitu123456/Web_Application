@@ -81,7 +81,7 @@ test('Matching integration: real HTTP/JWT, MySQL consistency, concurrency and fa
 
     await t.test('HTTP create LOST then FOUND saves exact score, explanation and inverse IDs', async () => {
       for (const type of ['LOST', 'FOUND']) {
-        const response = await request(http, '/api/items', { method: 'POST', token, body: { ...input, type } });
+        const response = await request(http, '/api/items', { method: 'POST', token, body: type === 'FOUND' ? { ...input, type, verificationQuestions: ['Bên trong có gì?'] } : { ...input, type } });
         assert.equal(response.status, 201);
         if (type === 'LOST') lost = response.json.data; else found = response.json.data;
       }

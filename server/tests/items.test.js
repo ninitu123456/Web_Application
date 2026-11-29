@@ -26,7 +26,8 @@ function record(overrides = {}) {
 }
 test('create validation accepts LOST and FOUND and rejects missing, forged, malformed, and unexpected input', () => {
   assert.equal(validateCreateItem(good).type, 'LOST');
-  assert.equal(validateCreateItem({ ...good, type: 'FOUND' }).type, 'FOUND');
+  assert.equal(validateCreateItem({ ...good, type: 'FOUND', verificationQuestions: ['Có gì bên trong?'] }).type, 'FOUND');
+  assert.throws(() => validateCreateItem({ ...good, type: 'FOUND' }), (error) => error.status === 400);
   for (const bad of [
     { ...good, type: 'OTHER' }, { ...good, userId: 11 }, { ...good, status: 'CLOSED' },
     { ...good, categoryId: '1 OR 1=1' }, { ...good, eventDate: '2026-02-30' },
@@ -59,6 +60,23 @@ test('service binds creation to authenticated owner, exposes only safe fields, a
   assert.equal((await service.update({ id: '10', role: 'USER' }, 4, { title: 'Updated' })).title, 'Updated');
   assert.equal((await service.close({ id: '10', role: 'USER' }, 4)).status, 'CLOSED');
   await assert.rejects(() => service.update({ id: '10', role: 'USER' }, 4, { title: 'No' }), (error) => error.status === 400);
+});
+test('updating a FOUND item cannot empty its verification questions', async () => {
+  let current = record({ type: 'FOUND', questions: [{ question_id: 1, position: 1, question: 'Màu?' }] });
+  const replaced = [];
+  const repository = {
+    async categoryActive() { return true; }, async locationActive() { return true; },
+    async findById() { return current; }, async update(id, fields) { current = { ...current, ...fields }; return 1; },
+    async claimCount() { return 0; }, async replaceQuestions(id, questions) { replaced.push(questions); current = { ...current, questions: questions.map((question, index) => ({ question_id: index + 10, position: index + 1, question })) }; }
+  };
+  const service = createItemService(repository);
+  await assert.rejects(() => service.update({ id: '10', role: 'USER' }, 4, validateUpdateItem({ verificationQuestions: [] })), (error) => error.status === 400);
+  assert.equal(replaced.length, 0);
+  await service.update({ id: '10', role: 'USER' }, 4, validateUpdateItem({ verificationQuestions: ['Màu dây?', 'Bên trong?'] }));
+  assert.deepEqual(replaced, [['Màu dây?', 'Bên trong?']]);
+  // Legacy FOUND items with no questions can still edit other fields.
+  current = record({ type: 'FOUND', questions: [] });
+  assert.equal((await service.update({ id: '10', role: 'USER' }, 4, { title: 'Ô dù' })).title, 'Ô dù');
 });
 test('reference validation rejects inactive categories and locations', async () => {
   const repo = { async categoryActive() { return false; }, async locationActive() { return true; } };

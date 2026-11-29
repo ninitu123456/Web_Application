@@ -129,7 +129,8 @@ export interface Claim {
   id: number;
   claimantId: number;
   itemId: number;
-  proofDescription: string;
+  /** Free-text proof from legacy posts without verification questions; null otherwise. */
+  proofDescription: string | null;
   status: ClaimStatus;
   submittedAt: string;
   reviewedAt: string | null;

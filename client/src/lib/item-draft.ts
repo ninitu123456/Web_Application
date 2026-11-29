@@ -7,6 +7,8 @@ import type { ItemFields } from "./item-form";
 export interface ItemDraft {
   fields: ItemFields;
   step: number;
+  /** FOUND posts: verification questions typed so far (may be blank rows). */
+  questions: string[];
   savedAt: number;
 }
 export interface DraftPhoto {
@@ -57,7 +59,10 @@ export function loadDraft(userId: number): ItemDraft | null {
         description: String(draft.fields.description ?? ""),
         color: String(draft.fields.color ?? ""),
       },
-      step: draft.step === 2 || draft.step === 3 ? draft.step : 1,
+      step: [2, 3, 4].includes(draft.step) ? draft.step : 1,
+      questions: Array.isArray(draft.questions)
+        ? draft.questions.slice(0, 3).map((question) => String(question ?? ""))
+        : [],
       savedAt: draft.savedAt,
     };
   } catch {
@@ -65,14 +70,23 @@ export function loadDraft(userId: number): ItemDraft | null {
   }
 }
 
-export function saveDraft(userId: number, fields: ItemFields, step: number) {
+/** Returns the save time, or null when storage is unavailable. */
+export function saveDraft(
+  userId: number,
+  fields: ItemFields,
+  step: number,
+  questions: string[] = [],
+): number | null {
   try {
+    const savedAt = Date.now();
     localStorage.setItem(
       textKey(userId),
-      JSON.stringify({ fields, step, savedAt: Date.now() }),
+      JSON.stringify({ fields, step, questions, savedAt }),
     );
+    return savedAt;
   } catch {
     /* Storage full or disabled: the form keeps working without drafts. */
+    return null;
   }
 }
 

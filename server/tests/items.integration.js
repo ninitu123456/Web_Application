@@ -153,8 +153,10 @@ test('Item integration: HTTP/JWT, transactions, concurrent uploads and durable c
       await query(pool, 'UPDATE categories SET is_active=TRUE WHERE category_id=?', [input.categoryId]);
     });
     await t.test('LOST/FOUND creation, forged fields, auth and missing Item follow the contract', async () => {
+      assert.equal((await request(http, '/api/items', { method: 'POST', token, body: { ...input, type: 'FOUND' } })).status, 400, 'FOUND needs verification questions');
       for (const type of ['LOST', 'FOUND']) {
-        const response = await request(http, '/api/items', { method: 'POST', token, body: { ...input, type } });
+        const body = type === 'FOUND' ? { ...input, type, verificationQuestions: ['Bên trong có gì?'] } : { ...input, type };
+        const response = await request(http, '/api/items', { method: 'POST', token, body });
         assert.equal(response.status, 201); assert.equal(response.json.data.type, type);
         assert.equal(response.json.data.status, 'OPEN'); assert.deepEqual(response.json.data.images, []);
         itemId = response.json.data.id;

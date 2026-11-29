@@ -49,3 +49,20 @@ export function rowTime(value: string, now = Date.now()) {
     timeZone: zone,
   });
 }
+
+/** "17:40 hôm nay" for today, "10:39 · 29/11/2026" otherwise (campus time). */
+export function sentStamp(value: string, now = Date.now()) {
+  const date = new Date(value);
+  const clock = date.toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: zone,
+  });
+  if (dayKey(date) === dayKey(new Date(now))) return `${clock} hôm nay`;
+  return `${clock} · ${date.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: zone,
+  })}`;
+}

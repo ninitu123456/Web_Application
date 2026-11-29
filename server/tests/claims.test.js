@@ -58,10 +58,14 @@ function fixture({ itemType = 'FOUND', status = 'OPEN', questions } = {}) {
   return { item, claims, logs, answers, handovers, service: createClaimService(repository) };
 }
 
-test('Claim validation requires trimmed evidence and forbids client-selected fields', () => {
+test('Claim validation trims evidence, keeps proof optional and forbids client-selected fields', () => {
   assert.deepEqual(validateCreateClaim({ proofDescription: '  private evidence  ' }), { proofDescription: 'private evidence', answers: [] });
   assert.deepEqual(validateCreateClaim({ proofDescription: 'x', answers: [{ questionId: '7', answer: '  blue  ' }] }), { proofDescription: 'x', answers: [{ questionId: 7, answer: 'blue' }] });
-  for (const bad of [undefined, null, {}, { proofDescription: '  ' }, { proofDescription: 'ok', status: 'APPROVED' }, { proofDescription: 3 },
+  assert.deepEqual(validateCreateClaim({ answers: [{ questionId: 7, answer: 'blue' }] }), { proofDescription: null, answers: [{ questionId: 7, answer: 'blue' }] });
+  assert.deepEqual(validateCreateClaim({}), { proofDescription: null, answers: [] });
+  assert.deepEqual(validateCreateClaim({ proofDescription: '  ' }), { proofDescription: null, answers: [] });
+  for (const bad of [undefined, null, [], { proofDescription: 'ok', status: 'APPROVED' }, { proofDescription: 3 },
+    { answers: [{ questionId: 1, answer: 'x'.repeat(301) }] },
     { proofDescription: 'ok', answers: 'x' }, { proofDescription: 'ok', answers: [{ questionId: 1, answer: ' ' }] },
     { proofDescription: 'ok', answers: [{ questionId: 1, answer: 'a' }, { questionId: 1, answer: 'b' }] },
     { proofDescription: 'ok', answers: [{ questionId: 1, answer: 'a', extra: 1 }] }, { proofDescription: 'ok', answers: [1, 2, 3, 4] }]) {
@@ -240,4 +244,39 @@ test('claims must answer every verification question exactly once and answers ar
   assert.deepEqual(found.answers.map((row) => row.questionId).sort(), [5, 6]);
   const plain = fixture();
   await assert.rejects(() => plain.service.create(claimant, 4, { proofDescription: 'proof', answers: [{ questionId: 5, answer: 'x' }] }), (error) => error.status === 400);
+});
+
+test('answers replace free-text proof: the claim stores NULL proof when the item has questions', async () => {
+  const questions = [{ question_id: 5, position: 1, question: 'Màu dây đeo?' }];
+  const found = fixture({ questions });
+  const claim = await found.service.create(claimant, 4, { proofDescription: null, answers: [{ questionId: 5, answer: 'Xanh' }] });
+  assert.equal(found.claims[0].proof_description, null);
+  assert.equal(claim.proofDescription, null);
+  // Any free-text proof sent alongside answers is ignored, never stored.
+  const other = fixture({ questions });
+  await other.service.create(claimant, 4, { proofDescription: 'ignored', answers: [{ questionId: 5, answer: 'Xanh' }] });
+  assert.equal(other.claims[0].proof_description, null);
+});
+
+test('legacy FOUND items without questions still require free-text proof', async () => {
+  const legacy = fixture();
+  await assert.rejects(() => legacy.service.create(claimant, 4, { proofDescription: null, answers: [] }), (error) => error.status === 400);
+  assert.equal(legacy.claims.length, 0);
+  await legacy.service.create(claimant, 4, { proofDescription: 'Có tên tôi bên trong', answers: [] });
+  assert.equal(legacy.claims[0].proof_description, 'Có tên tôi bên trong');
+});
+
+test('HTTP claim on an item with questions: missing answers is 400, full answers without proof is 201', async () => {
+  const state = fixture({ questions: [{ question_id: 5, position: 1, question: 'Màu?' }, { question_id: 6, position: 2, question: 'Bên trong?' }] });
+  const authService = { async authenticate() { return claimant; } };
+  const http = await serve({ healthService: { async check() { return {}; } }, authService, userService: {}, itemService: {}, claimService: state.service, logger: () => {} });
+  const post = (body) => fetch(`${http.url}/api/items/4/claims`, { method: 'POST', headers: { Authorization: 'Bearer ok', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await post({ answers: [{ questionId: 5, answer: 'Xanh' }] })).status, 400);
+    assert.equal((await post({ proofDescription: 'only proof' })).status, 400);
+    const made = await post({ answers: [{ questionId: 5, answer: 'Xanh' }, { questionId: 6, answer: 'Thẻ' }] });
+    assert.equal(made.status, 201);
+    assert.equal((await made.json()).data.proofDescription, null);
+    assert.equal(state.claims[0].proof_description, null);
+  } finally { await http.close(); }
 });
