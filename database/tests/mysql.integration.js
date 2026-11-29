@@ -47,9 +47,11 @@ test('real MySQL: fresh setup, constraints, reruns, recovery and conflict protec
     created = true;
     await initialize(connection, ownedName);
     await t.test('empty database migrates and seeds with verified password hashes', async () => {
-      assert.equal(await migrate(connection, ownedName), 36);
+      assert.equal(await migrate(connection, ownedName), 37);
       await seed(connection, ownedName, credentials);
       await verifyMigrations(connection, ownedName);
+      const [[proof]] = await connection.query("SELECT IS_NULLABLE AS nullable FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME='claims' AND COLUMN_NAME='proof_description'", [ownedName]);
+      assert.equal(proof.nullable, 'YES', '026 makes the free-text proof optional');
       assert.deepEqual(await verifySeed(connection, ownedName, credentials), { roles: 2, users: 2, categories: 4, locations: 4, items: 4 });
     });
     await t.test('rerunning migrations and seed preserves every existing row', async () => {
@@ -137,6 +139,8 @@ test('real MySQL: fresh setup, constraints, reruns, recovery and conflict protec
           const writableColumns = Object.keys(table.columns).map(quote).join(', ');
           await rejectCode(() => connection.query(`INSERT INTO ${quote(table.name)} (${writableColumns}) SELECT ${writableColumns} FROM ${quote(table.name)} LIMIT 1`), [1062]);
           for (const [column, definition] of Object.entries(table.columns)) {
+            // 026 relaxes claims.proof_description to NULL; checked separately below.
+            if (table.name === 'claims' && column === 'proof_description') continue;
             if (definition.includes('NOT NULL') && !definition.includes('AUTO_INCREMENT')) {
               await rejectCode(() => insert(connection, table.name, { ...withoutAutoPrimary(table, valid[table.name]), [column]: null }), [1048]);
             }

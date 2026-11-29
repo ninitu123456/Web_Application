@@ -84,7 +84,7 @@ test('Phase 2 integration: verification questions, saved items, views, stats, co
       const created = await request(http, path, { method: 'POST', token: claimant.token, body: { answers } });
       assert.equal(created.status, 201);
       assert.equal(created.json.data.proofDescription, null);
-      const [[stored]] = await pool.query('SELECT proof_description FROM claims WHERE claim_id=?', [created.json.data.id]);
+      const [[stored]] = await query(pool, 'SELECT proof_description FROM claims WHERE claim_id=?', [created.json.data.id]);
       assert.equal(stored.proof_description, null);
       claimId = created.json.data.id;
       const ownerView = await request(http, path, { token: owner.token });
