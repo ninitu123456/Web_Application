@@ -1,6 +1,6 @@
 /*
  * Post flow, claim review and item detail redesign (designs 01-09).
- * Loaded last; every rule is scoped to a new class prefix:
+ * Loaded before mobile.css; every rule is scoped to a new class prefix:
  *   pf-  post form wizard      cm-  claim modal
  *   cr-  claim review cards    ai-  AI suggestion rows
  *   pd-  item detail page

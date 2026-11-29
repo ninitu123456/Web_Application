@@ -387,7 +387,11 @@ export function MessagesPage() {
       )
     : conversations;
   return (
-    <section ref={frame} className="page-section messages-page">
+    <section
+      ref={frame}
+      className="page-section messages-page"
+      data-selected={Boolean(selected)}
+    >
       <AccountHeader
         title="Tin nhắn"
         lead={
@@ -477,8 +481,13 @@ export function MessagesPage() {
           ) : (
             <>
               <header className="chat-heading">
-                <Link className="chat-back" to="/tin-nhan">
-                  ← Hội thoại
+                <Link
+                  className="chat-back"
+                  to="/tin-nhan"
+                  aria-label="Quay lại danh sách hội thoại"
+                >
+                  <Icon name="arrowLeft" />
+                  <span>Hội thoại</span>
                 </Link>
                 <span className="avatar" aria-hidden="true">
                   {initial(peer?.fullName)}

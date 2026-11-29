@@ -73,6 +73,7 @@ const routes = [
   ["my-items", "/bai-dang-cua-toi"],
   ["saved", "/da-luu"],
   ["profile", "/ho-so"],
+  ["settings", "/ho-so/cai-dat"],
   ["claims", "/yeu-cau-cua-toi"],
   ["claim-review", "/do-vat/3?tab=claims"],
   ["chat-list", "/tin-nhan"],
@@ -105,6 +106,7 @@ try {
     reducedMotion: "reduce",
     hasTouch: true,
   });
+  context.setDefaultTimeout(10000);
   const requests = await installFixtures(context);
   let page = await context.newPage();
   const signedPage = page;
@@ -144,6 +146,9 @@ try {
           "claim-review",
           "chat",
           "admin",
+          "profile",
+          "settings",
+          "claims",
         ].includes(name)
       )
         continue;
@@ -210,6 +215,9 @@ try {
           "claim-review",
           "chat",
           "admin",
+          "profile",
+          "settings",
+          "claims",
         ].includes(name) && [320, 390, 1440].includes(width);
       if (shot) {
         await page.locator("img").evaluateAll((images) =>
@@ -252,6 +260,34 @@ try {
     await expect(
       page.getByRole("navigation", { name: "Điều hướng chính" }),
     ).toBeHidden();
+    await expect(page.locator(".bottom-nav .bottom-count")).toHaveText("2");
+    await page.goto("http://127.0.0.1:5174/ho-so");
+    const accountToggle = page.getByRole("button", { name: /Khu tài khoản/ });
+    const accountNavigation = page.getByRole("navigation", {
+      name: "Mục tài khoản",
+    });
+    await expect(accountNavigation).toBeHidden();
+    await accountToggle.click();
+    await expect(accountNavigation).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(accountNavigation).toBeHidden();
+    await expect(accountToggle).toBeFocused();
+    await accountToggle.click();
+    await accountNavigation.getByRole("link", { name: /Đã lưu/ }).click();
+    await expect(page).toHaveURL(/\/da-luu$/);
+    await expect(accountNavigation).toBeHidden();
+    await expect(page.locator('.bottom-nav a[href="/ho-so"]')).toHaveClass(
+      /active/,
+    );
+    await accountToggle.click();
+    await accountNavigation
+      .getByRole("link", { name: "Cài đặt tài khoản" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Cài đặt tài khoản" }),
+    ).toBeVisible();
+    await expect(accountNavigation).toBeHidden();
+    await page.goto("http://127.0.0.1:5174/kham-pha");
     await page.getByRole("button", { name: /Mở bộ lọc/ }).click();
     await page.getByLabel("Danh mục", { exact: true }).selectOption("1");
     await expect(page).toHaveURL(/category=1/);
@@ -267,6 +303,7 @@ try {
       [768, 1024],
       [1440, 900],
     ]) {
+      console.log(`Interactions: ${width}x${height}`);
       await page.setViewportSize({ width, height });
       await page.goto("http://127.0.0.1:5174/do-vat/2");
       await page
@@ -292,7 +329,7 @@ try {
       expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
       expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
       await page
-        .getByLabel("Bằng chứng sở hữu", { exact: true })
+        .getByRole("textbox", { name: /Đặc điểm riêng của hộp sạc/ })
         .fill("Bằng chứng giả lập, không chứa dữ liệu cá nhân.");
       await page.screenshot({
         path: resolve(artifacts, `after-claim-modal-${width}.png`),
@@ -300,7 +337,7 @@ try {
       await page.getByRole("button", { name: "Hủy", exact: true }).click();
       await page.goto("http://127.0.0.1:5174/do-vat/3?tab=claims");
       await page
-        .getByRole("button", { name: "Chấp thuận →", exact: true })
+        .getByRole("button", { name: "Chấp thuận", exact: true })
         .first()
         .click();
       await expect(dialog).toBeVisible();
@@ -312,14 +349,13 @@ try {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width + 1);
+      await page.evaluate(() =>
+        localStorage.removeItem("findit.itemDraft.v1.1"),
+      );
       await page.goto("http://127.0.0.1:5174/dang-bai");
-      await page
-        .getByRole("button", { name: "Tiếp tục →", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
       await expect(page.getByLabel("Tiêu đề", { exact: true })).toBeVisible();
-      await page
-        .getByRole("button", { name: "Xem trước →", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
       await expect(page.getByLabel("Tiêu đề", { exact: true })).toHaveAttribute(
         "aria-invalid",
         "true",
@@ -332,6 +368,36 @@ try {
           path: resolve(artifacts, `after-item-form-validation-${width}.png`),
           fullPage: true,
         });
+      await page
+        .getByLabel("Tiêu đề", { exact: true })
+        .fill("Tai nghe trắng bị mất ở thư viện");
+      await page.getByLabel("Danh mục", { exact: true }).selectOption("1");
+      await page
+        .getByLabel("Địa điểm bị mất", { exact: true })
+        .selectOption("1");
+      await page.getByLabel("Ngày bị mất", { exact: true }).fill("2026-11-27");
+      await page
+        .getByLabel("Mô tả", { exact: true })
+        .fill(
+          "Mình để quên tai nghe và hộp sạc màu trắng tại khu tự học thư viện.",
+        );
+      await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+      await expect(
+        page.getByRole("region", { name: "Xem trước tin đăng" }),
+      ).toBeVisible();
+      await expect(
+        page.locator('.pf-stepper [aria-current="step"]'),
+      ).toContainText("Xem trước & đăng");
+      if (width === 320) {
+        await expect(page.locator(".pf-draft")).toBeVisible();
+        await page.reload();
+        await expect(
+          page.getByRole("region", { name: "Xem trước tin đăng" }),
+        ).toContainText("Tai nghe trắng bị mất ở thư viện");
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width + 1);
       await page.goto("http://127.0.0.1:5174/tin-nhan?hoi-thoai=1");
       await page
         .getByLabel("Tin nhắn", { exact: true })
@@ -372,25 +438,85 @@ try {
       await expect(
         page.locator(".chat-bubble").filter({ hasText: "Tin nhắn thử nghiệm" }),
       ).toBeVisible();
-      if (width <= 1100) {
-        await page
-          .getByRole("button", { name: "Mở thông tin trao đổi", exact: true })
-          .click();
-        await expect(
-          page.getByRole("complementary", { name: "Thông tin trao đổi" }),
-        ).toBeVisible();
-        await page
-          .getByRole("button", { name: "Đóng thông tin trao đổi", exact: true })
-          .click();
-      }
+      await expect(
+        page
+          .locator(".acc-chat-context")
+          .getByRole("link", { name: "Xem yêu cầu" }),
+      ).toBeVisible();
+      await page
+        .locator(".chat-compose")
+        .getByRole("button", { name: "Đề xuất lịch hẹn" })
+        .click();
+      await expect(
+        page
+          .getByRole("region", { name: "Bàn giao đồ vật" })
+          .getByLabel("Thời gian", { exact: true }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width + 1);
       if (width <= 760) {
         await page
-          .getByRole("link", { name: "← Hội thoại", exact: true })
+          .getByRole("link", {
+            name: "Quay lại danh sách hội thoại",
+            exact: true,
+          })
           .click();
         await expect(page.locator(".chat-list")).toBeVisible();
         await expect(page.locator(".chat-main")).toBeHidden();
       }
     }
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => localStorage.removeItem("findit.itemDraft.v1.1"));
+    await page.goto("http://127.0.0.1:5174/dang-bai?type=FOUND");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "anh-thu.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5V0AAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
+    await expect(
+      page.getByRole("button", { name: "Bỏ ảnh chờ tải 1" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await page
+      .getByLabel("Tiêu đề", { exact: true })
+      .fill("Nhặt được tai nghe trắng tại thư viện");
+    await page.getByLabel("Danh mục", { exact: true }).selectOption("1");
+    await page
+      .getByLabel("Địa điểm nhặt được", { exact: true })
+      .selectOption("1");
+    await page.getByLabel("Ngày nhặt được", { exact: true }).fill("2026-11-27");
+    await page
+      .getByLabel("Mô tả", { exact: true })
+      .fill(
+        "Mình nhặt được một hộp tai nghe màu trắng tại khu tự học thư viện.",
+      );
+    await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await expect(page.getByLabel("Câu hỏi 1", { exact: true })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await page
+      .getByLabel("Câu hỏi 1", { exact: true })
+      .fill("Hộp sạc có đặc điểm riêng gì?");
+    await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await expect(
+      page.getByRole("region", { name: "Xem trước tin đăng" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Xem trước tin đăng" }),
+    ).toContainText("Hộp sạc có đặc điểm riêng gì?");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(321);
+    await page.screenshot({
+      path: resolve(artifacts, "after-found-preview-320.png"),
+      fullPage: true,
+    });
     await page.setViewportSize({ width: 390, height: 480 });
     await page.goto("http://127.0.0.1:5174/tin-nhan?hoi-thoai=1");
     await page
@@ -481,7 +607,14 @@ try {
     ),
   );
   await writeFile(
-    resolve(artifacts, baseline ? "baseline.json" : "results.json"),
+    resolve(
+      artifacts,
+      baseline
+        ? "baseline.json"
+        : process.argv.includes("--interactions-only")
+          ? "interactions.json"
+          : "results.json",
+    ),
     JSON.stringify(
       { fixtures: true, results, errors, requests: requests.length },
       null,

@@ -1,6 +1,6 @@
 /*
  * Account area ("Hồ sơ của tôi"): sidebar shell and the seven pages inside it.
- * Loaded after v3.css and mobile.css; uses the v3 tokens only.
+ * Loaded after v3.css and before mobile.css; uses the v3 tokens only.
  */
 
 /* ---------- Shell ---------- */

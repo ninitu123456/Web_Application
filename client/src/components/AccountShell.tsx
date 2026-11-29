@@ -41,6 +41,16 @@ export const initial = (name?: string | null) =>
 /** Sidebar layout shared by every page in the personal area. */
 export function AccountShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const location = useLocation();
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const navigationId = useId();
+  const navigationToggle = useRef<HTMLButtonElement>(null);
+  const messaging = location.pathname === "/tin-nhan";
+  const currentLabel =
+    GROUPS.flatMap((group) => group.links).find(
+      (link) => link.to === location.pathname,
+    )?.label ?? "Cài đặt tài khoản";
+  useEffect(() => setNavigationOpen(false), [location.pathname]);
   const chat = useChat();
   const notifications = useNotifications();
   const stats = useResource<UserStats>("/users/me/stats", {}, chat.revision);
@@ -52,8 +62,34 @@ export function AccountShell({ children }: { children: ReactNode }) {
     "/thong-bao": [notifications.count, "unread"],
   };
   return (
-    <div className="account-page acc-layout">
-      <aside className="acc-side" aria-label="Khu tài khoản">
+    <div
+      className={`account-page acc-layout${messaging ? " acc-messaging" : ""}`}
+    >
+      <aside
+        className={`acc-side${navigationOpen ? " acc-side-open" : ""}`}
+        aria-label="Khu tài khoản"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && navigationOpen) {
+            setNavigationOpen(false);
+            navigationToggle.current?.focus();
+          }
+        }}
+      >
+        <button
+          ref={navigationToggle}
+          type="button"
+          className="acc-mobile-toggle"
+          aria-expanded={navigationOpen}
+          aria-controls={navigationId}
+          onClick={() => setNavigationOpen((value) => !value)}
+        >
+          <Icon name="user" />
+          <span>
+            <small>Khu tài khoản</small>
+            <strong>{currentLabel}</strong>
+          </span>
+          <Icon name={navigationOpen ? "close" : "chevron"} />
+        </button>
         <div className="acc-profile">
           <span className="avatar" aria-hidden="true">
             {initial(user?.fullName)}
@@ -66,7 +102,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
             </small>
           </div>
         </div>
-        <nav className="acc-nav" aria-label="Mục tài khoản">
+        <nav id={navigationId} className="acc-nav" aria-label="Mục tài khoản">
           {GROUPS.map((group, index) => (
             <div className="acc-group" key={group.label ?? index}>
               {group.label && (

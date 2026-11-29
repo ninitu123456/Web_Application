@@ -85,7 +85,9 @@ export function Layout() {
   const home = location.pathname === "/";
   const initial = user?.fullName.trim().slice(0, 1).toLocaleUpperCase("vi");
   return (
-    <div className="app-bg">
+    <div
+      className={`app-bg${location.pathname === "/tin-nhan" ? " messages-view" : ""}`}
+    >
       <a className="skip-link" href="#main">
         Đến nội dung chính
       </a>
@@ -166,6 +168,12 @@ export function Layout() {
                       </Link>
                       <Link role="menuitem" to="/yeu-cau-cua-toi">
                         <Icon name="shield" /> Yêu cầu nhận đồ
+                      </Link>
+                      <Link role="menuitem" to="/da-luu">
+                        <Icon name="heart" /> Đã lưu
+                      </Link>
+                      <Link role="menuitem" to="/ho-so/cai-dat">
+                        <Icon name="cog" /> Cài đặt tài khoản
                       </Link>
                       <Link role="menuitem" to="/bao-cao-cua-toi">
                         <Icon name="flag" /> Báo cáo của tôi
@@ -262,11 +270,31 @@ export function Layout() {
         <NavLink className="bottom-post" to="/dang-bai" aria-label="Đăng tin">
           <Icon name="plus" width="24" height="24" />
         </NavLink>
-        <NavLink to="/tin-nhan">
+        <NavLink
+          to="/tin-nhan"
+          aria-label={`Tin nhắn, ${chat.unread} chưa đọc`}
+        >
           <Icon name="message" />
           Tin nhắn
+          {chat.unread > 0 && (
+            <span className="bottom-count">{count(chat.unread)}</span>
+          )}
         </NavLink>
-        <NavLink to={user ? "/ho-so" : "/dang-nhap"}>
+        <NavLink
+          to={user ? "/ho-so" : "/dang-nhap"}
+          className={
+            user &&
+            [
+              "/bai-dang-cua-toi",
+              "/yeu-cau-cua-toi",
+              "/da-luu",
+              "/thong-bao",
+              "/bao-cao-cua-toi",
+            ].includes(location.pathname)
+              ? "active"
+              : undefined
+          }
+        >
           <Icon name="user" />
           {user ? "Tài khoản" : "Đăng nhập"}
         </NavLink>
