@@ -268,7 +268,7 @@ Claim chỉ tạo cho bài `FOUND`. Người gửi phải đăng nhập và khô
 
 ### `BR-CLAIM-03` — Bằng chứng sở hữu
 
-Claim bắt buộc có bằng chứng sở hữu. Bằng chứng chỉ hiển thị cho người gửi Claim, chủ bài và `ADMIN`.
+Bằng chứng sở hữu là các câu trả lời cho câu hỏi xác minh của bài (`BR-CLAIM-VERIFY`). Khi bài có câu hỏi, mô tả tự do `proofDescription` bị bỏ qua và lưu là `NULL`. Riêng bài `FOUND` cũ chưa có câu hỏi vẫn yêu cầu `proofDescription`. Bằng chứng chỉ hiển thị cho người gửi Claim, chủ bài và `ADMIN`.
 
 ### `BR-CLAIM-04` — Người xét duyệt
 
@@ -407,7 +407,7 @@ Bị từ chối:       PENDING → REJECTED
 
 ### `BR-CLAIM-VERIFY` — Câu hỏi xác minh
 
-- Chỉ bài `FOUND` có tối đa 3 câu hỏi (≤ 200 ký tự, không trùng). Câu hỏi công khai, câu trả lời (≤ 300 ký tự) chỉ chủ bài thấy.
+- Bài `FOUND` bắt buộc có 1–3 câu hỏi (≤ 200 ký tự, không trùng); bài `LOST` không có câu hỏi. Câu hỏi công khai, câu trả lời (≤ 300 ký tự) chỉ chủ bài thấy.
 - Claim phải trả lời đủ mọi câu hỏi. Không đổi câu hỏi khi bài đã có Claim.
 
 ### `BR-HANDOVER` — Bàn giao hai phía

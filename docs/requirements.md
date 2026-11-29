@@ -12,7 +12,7 @@ FindIt giúp sinh viên và cán bộ trong khuôn viên trường tìm lại đ
 | --- | --- |
 | Khách | Chưa đăng nhập. Xem và tìm kiếm bài đăng công khai. |
 | `USER` | Người dùng đã đăng nhập. Đăng bài, gửi Claim, nhắn tin, báo cáo vi phạm. |
-| `ADMIN` | Quản trị viên. Có mọi quyền của `USER`, cộng thêm các chức năng quản trị ở mục 3.10. |
+| `ADMIN` | Quản trị viên. Có mọi quyền của `USER`, cộng thêm các chức năng quản trị ở mục 3.11. |
 
 Tài khoản đăng ký mới luôn là `USER`; không ai được tự gán vai trò `ADMIN`.
 
@@ -29,6 +29,7 @@ Tài khoản đăng ký mới luôn là `USER`; không ai được tự gán vai
 
 - Xem hồ sơ của chính mình.
 - Cập nhật họ tên. Không thể đổi vai trò hoặc sửa hồ sơ người khác qua API hồ sơ.
+- Xem thống kê cá nhân: số bài theo loại và trạng thái, Claim đã gửi, Claim chờ duyệt, tổng lượt xem và số bài đã lưu.
 
 ### 3.3. Bài đăng đồ vật
 
@@ -37,6 +38,7 @@ Tài khoản đăng ký mới luôn là `USER`; không ai được tự gán vai
 - Đính kèm tối đa 5 ảnh, mỗi ảnh tối đa 5 MiB. Biểu mẫu đăng bài tự lưu bản nháp trên trình duyệt.
 - Bài mới có trạng thái `OPEN`. Không đổi được loại bài sau khi tạo.
 - Chỉ chủ bài được sửa (khi bài còn `OPEN`) hoặc đóng bài của mình.
+- Người dùng lưu bài của người khác để xem lại. Hệ thống đếm lượt xem bài (mỗi người xem tính một lần trong 30 phút, không tính chủ bài).
 - Hệ thống không xóa bài; bài được đóng hoặc bị quản trị viên gỡ hiển thị để giữ lịch sử Claim, báo cáo và nhật ký.
 
 ### 3.4. Tìm kiếm
@@ -54,15 +56,19 @@ Tài khoản đăng ký mới luôn là `USER`; không ai được tự gán vai
 
 ### 3.6. Yêu cầu nhận đồ (Claim)
 
-- Người dùng gửi Claim cho bài `FOUND` của người khác, kèm bằng chứng sở hữu. Mỗi người chỉ có một Claim cho một bài.
-- Bằng chứng chỉ hiển thị với người gửi Claim, chủ bài và quản trị viên.
-- Chủ bài chấp thuận (`APPROVED`) hoặc từ chối (`REJECTED`) Claim đang chờ, rồi xác nhận đã bàn giao (`COMPLETED`). Khi hoàn tất, bài chuyển sang `RETURNED`.
+- Bài `FOUND` có 1–3 câu hỏi xác minh do người nhặt được đặt ra.
+- Người dùng gửi Claim cho bài `FOUND` của người khác bằng cách trả lời đủ các câu hỏi xác minh; câu trả lời là bằng chứng sở hữu. Mỗi người chỉ có một Claim cho một bài.
+- Câu trả lời chỉ hiển thị với người gửi Claim, chủ bài và quản trị viên.
+- Chủ bài chấp thuận (`APPROVED`) hoặc từ chối (`REJECTED`) Claim đang chờ.
+- Với Claim đã chấp thuận, hai bên hẹn lịch bàn giao và mỗi bên tự xác nhận đã giao/đã nhận. Khi đủ hai xác nhận, Claim chuyển `COMPLETED` và bài chuyển `RETURNED`.
+- Một bên có thể mở khiếu nại bàn giao; khi khiếu nại chưa được quản trị viên xử lý, việc xác nhận bị tạm khóa.
 - Mỗi bài `FOUND` có tối đa một Claim được chấp thuận hoặc đã hoàn tất.
 
 ### 3.7. Nhắn tin
 
 - Hai người dùng nhắn tin riêng với nhau theo thời gian thực (Socket.IO), có REST API dự phòng.
 - Xem danh sách cuộc trò chuyện, lịch sử tin nhắn, số tin chưa đọc và đánh dấu đã đọc.
+- Xóa lịch sử một cuộc trò chuyện ở phía mình; người còn lại vẫn giữ lịch sử.
 
 ### 3.8. Thông báo
 
@@ -75,7 +81,11 @@ Tài khoản đăng ký mới luôn là `USER`; không ai được tự gán vai
 - Người dùng báo cáo một bài đăng (`ITEM`), tài khoản (`USER`) hoặc Claim (`CLAIM`), kèm lý do và mô tả tùy chọn.
 - Xem lại các báo cáo mình đã gửi.
 
-### 3.10. Quản trị
+### 3.10. Liên hệ
+
+- Khách hoặc người dùng đã đăng nhập gửi liên hệ qua form (họ tên, email, chủ đề, nội dung, liên kết bài tùy chọn); giới hạn 5 lần mỗi giờ mỗi IP.
+
+### 3.11. Quản trị
 
 | Chức năng | Mô tả |
 | --- | --- |
@@ -83,6 +93,8 @@ Tài khoản đăng ký mới luôn là `USER`; không ai được tự gán vai
 | Người dùng | Xem danh sách, khóa (`SUSPENDED`) và mở khóa (`ACTIVE`) tài khoản |
 | Bài đăng | Xem danh sách, đóng bài, gỡ hoặc khôi phục hiển thị |
 | Claim | Giải quyết tranh chấp: chấp thuận hoặc từ chối Claim đang chờ |
+| Bàn giao | Xem và đóng khiếu nại bàn giao |
+| Liên hệ | Xem hộp thư liên hệ, đánh dấu đã xử lý |
 | Báo cáo | Xem xét, giải quyết hoặc bác bỏ báo cáo vi phạm |
 | Danh mục, địa điểm | Thêm, sửa, ngừng sử dụng |
 | Nhật ký | Xem nhật ký hoạt động nghiệp vụ |

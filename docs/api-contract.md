@@ -72,7 +72,7 @@ Vai trò và trạng thái tài khoản được đọc lại từ database ở 
 
 ### 1.5. Dữ liệu riêng tư
 
-- Không trả `proofDescription` cho người không có quyền xem bằng chứng.
+- Không trả `proofDescription` và câu trả lời xác minh cho người không có quyền xem bằng chứng.
 - Không trả `private_identifiers`, password hash, lý do quyết định quản trị trong dữ liệu công khai.
 
 ## 2. Xác thực
@@ -316,7 +316,7 @@ Cả ba endpoint chỉ dành cho chủ bài (`USER` hoặc `ADMIN` đang `ACTIVE
 
 | Phương thức | Endpoint | Quyền | Dữ liệu | Kết quả |
 | --- | --- | --- | --- | --- |
-| POST | `/api/items/:id/claims` | `USER`/`ADMIN`, trừ chủ bài | `proofDescription` | `201` – Claim `PENDING` |
+| POST | `/api/items/:id/claims` | `USER`/`ADMIN`, trừ chủ bài | `answers`, `proofDescription?` | `201` – Claim `PENDING` |
 | GET | `/api/claims/mine` | `USER`/`ADMIN` | `page?`, `limit?` | `200` – Claim đã gửi |
 | GET | `/api/items/:id/claims` | Chủ bài `FOUND` hoặc `ADMIN` | `page?`, `limit?` | `200` – Claim của bài |
 | PATCH | `/api/claims/:id/approve` | Chủ bài `FOUND` | — | `200` – Claim `APPROVED`, bài `CLAIMED` |
@@ -334,12 +334,12 @@ Giao diện dùng `/handover/confirm` cho cả hai bên. Người gọi chỉ x�
 
 ```json
 {
-  "proofDescription": "Tai nghe của tôi có một vết xước nhỏ ở mặt sau hộp.",
   "answers": [{ "questionId": 12, "answer": "Màu xanh dương" }]
 }
 ```
 
-- Nếu bài có câu hỏi xác minh, `answers` phải trả lời **đủ và đúng một lần** mỗi câu (`400` nếu thiếu/thừa). Câu trả lời chỉ trả về cho chủ bài qua `GET /api/items/:id/claims` (trường `answers`).
+- `answers` phải trả lời **đủ và đúng một lần** mỗi câu hỏi xác minh của bài (`400` nếu thiếu/thừa; mỗi câu trả lời ≤ 300 ký tự). Câu trả lời là bằng chứng sở hữu; khi bài có câu hỏi, `proofDescription` bị bỏ qua.
+- `proofDescription` chỉ bắt buộc với bài `FOUND` cũ chưa có câu hỏi xác minh. Câu trả lời chỉ trả về cho chủ bài qua `GET /api/items/:id/claims` (trường `answers`).
 
 - Danh sách sắp xếp mới nhất trước (`submitted_at DESC`, `claim_id DESC`).
 - Lỗi: `400` dữ liệu hoặc chuyển trạng thái không hợp lệ; `403` không có quyền; `404` bài hoặc Claim không tồn tại; `409` đã gửi Claim cho bài này hoặc xung đột với Claim đang hoạt động.
@@ -383,6 +383,7 @@ Mọi endpoint yêu cầu JWT. ID trong module này là chuỗi số.
 | GET | `/api/conversations/:id/messages` | `before?`, `after?`, `limit?` | `200` – Lịch sử tin nhắn |
 | POST | `/api/conversations/:id/messages` | `content`, `clientId` | `201` – Tin nhắn vừa gửi |
 | POST | `/api/conversations/:id/read` | `messageId` | `200` – Đã đánh dấu đọc tới tin này |
+| DELETE | `/api/conversations/:id` | — | `200` – Xóa lịch sử ở phía người gọi; người còn lại vẫn thấy tin cũ |
 
 - `limit` mặc định 30, tối đa 100. `before`/`after` là ID tin nhắn dùng để cuộn trang.
 - `content`: 1–2.000 ký tự, không chứa ký tự điều khiển. `clientId`: UUID do client sinh; gửi lại cùng `clientId` trả về tin đã có.
