@@ -25,7 +25,7 @@ async function bounded(promise, ms = 2000) {
   finally { clearTimeout(timer); }
 }
 
-test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (t) => {
+test('Concurrency and transaction regression on isolated MySQL', { timeout: 120000 }, async (t) => {
   const base = configFromEnv(), name = `findit_test_${randomBytes(12).toString('hex')}`;
   const setup = await connect(base, false);
   let created = false, pool;
@@ -41,7 +41,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
     const [[location]] = await query(pool, 'SELECT location_id AS id FROM locations LIMIT 1');
     const input = { title: 'Audit regression', description: 'Audit regression', type: 'FOUND', categoryId: Number(category.id), locationId: Number(location.id), eventDate: '2026-10-20', color: null };
 
-    for (const mode of ['ordinary', 'matching']) for (const boundary of ['beginTransaction', 'commit', 'rollback']) await t.test(`F02: ${mode} / real ${boundary} response blackhole is bounded without replay`, async () => {
+    for (const mode of ['ordinary', 'matching']) for (const boundary of ['beginTransaction', 'commit', 'rollback']) await t.test(`${mode} / real ${boundary} response blackhole is bounded without replay`, async () => {
       const sockets = new Set(), committed = deferred(); let drop = false, dropped = 0, boundaries = 0, destroyed = 0, released = 0, operations = 0;
       const proxy = net.createServer((client) => {
         const upstream = net.connect(base.port, '127.0.0.1'); sockets.add(client); sockets.add(upstream);
@@ -82,7 +82,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
       }
     });
 
-    await t.test('F01: image operation reuses the advisory-lock session for its short transaction', async () => {
+    await t.test('image operation reuses the advisory-lock session for its short transaction', async () => {
       let acquisitions = 0, lockSession, insertSession, deleteSession, inStorageTransaction, transactionOpen = false, cleanups = 0;
       const wrapper = { async getConnection() {
         acquisitions++; const real = await pool.getConnection();
@@ -115,7 +115,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
       assert.equal(deleteSession, lockSession); assert.equal(cleanups, 1);
     });
 
-    await t.test('F01: ten slow uploads reserve at most four sessions and independent SQL proceeds', async () => {
+    await t.test('ten slow uploads reserve at most four sessions and independent SQL proceeds', async () => {
       const repository = createItemRepository(pool);
       const items = [];
       for (let i = 0; i < 10; i++) items.push(await createItemService(repository).create(owner, input));
@@ -132,7 +132,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
       assert.equal(calls, 10); assert.equal(peak, 4);
     });
 
-    await t.test('F03: 100 failing operations cannot starve operation 101 across worker restart', async () => {
+    await t.test('100 failing operations cannot starve operation 101 across worker restart', async () => {
       const item = await createItemService(createItemRepository(pool)).create(owner, input);
       const ids = [];
       for (let i = 0; i < 101; i++) {
@@ -152,7 +152,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
       assert.deepEqual(await createImageOperations(pool, storage, () => {}).recoverPending(), { completed: 0, busy: 0, failed: 0 });
     });
 
-    await t.test('F03: multiple workers advance past a busy operation and retry it later', async () => {
+    await t.test('multiple workers advance past a busy operation and retry it later', async () => {
       const item = await createItemService(createItemRepository(pool)).create(owner, input);
       const ids = [];
       for (let i = 0; i < 101; i++) {
@@ -181,7 +181,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
       const table = kind === 'category' ? 'categories' : 'locations';
       const key = `${kind}_id`, referenceId = kind === 'category' ? category.id : location.id;
       const field = `${kind}Id`;
-      for (const winner of ['deactivate', 'write']) await t.test(`F06: ${mutation} / ${kind} / ${winner} wins / round ${round + 1}`, async () => {
+      for (const winner of ['deactivate', 'write']) await t.test(`${mutation} / ${kind} / ${winner} wins / round ${round + 1}`, async () => {
         await query(pool, 'UPDATE categories SET is_active=TRUE');
         await query(pool, 'UPDATE locations SET is_active=TRUE');
         const ordinary = createItemService(createItemRepository(pool));
@@ -225,7 +225,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
     const [added] = await query(pool, "INSERT INTO users(role_id,full_name,email,password_hash,account_status,created_at,updated_at) SELECT role_id,'Second admin','second@audit.test',password_hash,'ACTIVE',UTC_TIMESTAMP(),UTC_TIMESTAMP() FROM users WHERE user_id=?", [admin.id]);
     const secondAdmin = { id: String(added.insertId), role: 'ADMIN' };
     const admins = createAdminService(createAdminRepository(pool));
-    for (let round = 0; round < 5; round++) await t.test(`F07: two ADMINs suspend each other over HTTP, round ${round + 1}`, async () => {
+    for (let round = 0; round < 5; round++) await t.test(`two ADMINs suspend each other over HTTP, round ${round + 1}`, async () => {
       await query(pool, 'UPDATE users SET account_status=\'ACTIVE\'');
       const ready = deferred(); let arrivals = 0;
       const http = await serve({ healthService: { async check() { return {}; } }, userService: {}, adminService: admins, authService: { async authenticate(token) {
@@ -240,7 +240,7 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
         assert.equal(Number(count.total), 1);
       } finally { await http.close(); }
     });
-    await t.test('F07: actor suspended after authentication cannot mutate another user', async () => {
+    await t.test('actor suspended after authentication cannot mutate another user', async () => {
       await query(pool, "UPDATE users SET account_status='ACTIVE'");
       const authenticated = deferred(), resume = deferred();
       const http = await serve({ healthService: { async check() { return {}; } }, userService: {}, adminService: admins, authService: { async authenticate() { authenticated.resolve(); await resume.promise; return secondAdmin; } } });
@@ -252,14 +252,14 @@ test('Audit fixes: real isolated MySQL regression', { timeout: 120000 }, async (
         const [[row]] = await query(pool, 'SELECT account_status FROM users WHERE user_id=?', [owner.id]); assert.equal(row.account_status, 'ACTIVE');
       } finally { resume.resolve(); await http.close(); }
     });
-    await t.test('F07: stale actor cannot remove the final ACTIVE ADMIN; invariant returns 409', async () => {
+    await t.test('stale actor cannot remove the final ACTIVE ADMIN; invariant returns 409', async () => {
       await query(pool, "UPDATE users SET account_status='ACTIVE'");
       await admins.setUserStatus(admin, secondAdmin.id, 'SUSPENDED');
       await assert.rejects(() => admins.setUserStatus(secondAdmin, admin.id, 'SUSPENDED'), (e) => e.status === 409);
       const [[count]] = await query(pool, "SELECT COUNT(*) AS total FROM users u JOIN roles r ON r.role_id=u.role_id WHERE r.name='ADMIN' AND u.account_status='ACTIVE'");
       assert.equal(Number(count.total), 1);
     });
-    await t.test('F07: audit failure rolls back status; no-op emits no audit; self-suspend remains 409', async () => {
+    await t.test('audit failure rolls back status; no-op emits no audit; self-suspend remains 409', async () => {
       await query(pool, "UPDATE users SET account_status='ACTIVE'");
       const [[before]] = await query(pool, "SELECT COUNT(*) AS total FROM activity_logs WHERE action='USER_STATUS_CHANGED'");
       await admins.setUserStatus(admin, owner.id, 'ACTIVE');

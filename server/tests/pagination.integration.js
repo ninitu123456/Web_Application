@@ -15,7 +15,7 @@ import { createMatchingRepository } from '../repositories/matching.repository.js
 import { createMatchingService } from '../services/matching.service.js';
 import { serve } from './helpers.js';
 
-test('F09: bounded Claim/Match HTTP lists, snapshots and EXPLAIN on isolated data', { timeout: 30000 }, async (t) => {
+test('bounded Claim/Match HTTP lists, snapshots and EXPLAIN on isolated data', { timeout: 30000 }, async (t) => {
   const name = `findit_test_${randomBytes(12).toString('hex')}`, base = configFromEnv();
   const setup = await connect(base, false); let pool, http, created = false;
   try {
@@ -119,7 +119,7 @@ test('F09: bounded Claim/Match HTTP lists, snapshots and EXPLAIN on isolated dat
       for (const statement of statements.filter(({ sql }) => /COUNT|LIMIT/.test(sql))) {
         const [plan] = await query(pool, 'EXPLAIN ' + statement.sql, statement.values);
         const start = performance.now(); await query(pool, statement.sql, statement.values);
-        console.log('F09 EXPLAIN', JSON.stringify({ kind: /COUNT/.test(statement.sql) ? 'count' : 'page', ms: +(performance.now() - start).toFixed(2), plan: plan.map(({ table, key, rows, Extra }) => ({ table, key, rows, Extra })) }));
+        console.log('Pagination EXPLAIN', JSON.stringify({ kind: /COUNT/.test(statement.sql) ? 'count' : 'page', ms: +(performance.now() - start).toFixed(2), plan: plan.map(({ table, key, rows, Extra }) => ({ table, key, rows, Extra })) }));
         assert.ok(plan.length > 0);
       }
     });

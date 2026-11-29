@@ -262,7 +262,7 @@ function Home() {
 
   return (
     <div className="home" ref={root}>
-      <section className="v3-wrap home-hero-wrap">
+      <section className="page-wrap home-hero-wrap">
         <div className="home-hero glass" onPointerMove={parallax}>
           <CampusBackdrop />
           <div className="hero-fade" />
@@ -377,7 +377,10 @@ function Home() {
         </div>
       </section>
 
-      <section className="v3-wrap home-section how" aria-labelledby="how-title">
+      <section
+        className="page-wrap home-section how"
+        aria-labelledby="how-title"
+      >
         <div className="section-center reveal">
           <div className="eyebrow">CÁCH HOẠT ĐỘNG</div>
           <h2 id="how-title" className="home-h2">
@@ -386,7 +389,7 @@ function Home() {
         </div>
         <ol className="how-grid">
           {STEPS.map((step, index) => (
-            <li className="how-card v3-card" key={step.title}>
+            <li className="how-card panel-card" key={step.title}>
               <span className="how-icon">
                 <Icon name={step.icon} width="26" height="26" />
               </span>
@@ -398,7 +401,10 @@ function Home() {
         </ol>
       </section>
 
-      <section className="v3-wrap home-section" aria-labelledby="recent-title">
+      <section
+        className="page-wrap home-section"
+        aria-labelledby="recent-title"
+      >
         <div className="section-row reveal">
           <div>
             <div className="eyebrow">MỚI CẬP NHẬT</div>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { serve } from './helpers.js';
 import { createClaimRepository } from '../repositories/claim.repository.js';
 
-test('F09: all three list routes validate pagination before service work and preserve array envelopes', async () => {
+test('all three list routes validate pagination before service work and preserve array envelopes', async () => {
   const calls = [];
   const list = async (...args) => { const options = args.at(-1); calls.push(options); return { data: [], pagination: { ...options, total: 0, totalPages: 0 } }; };
   const http = await serve({ healthService: { check() {} }, authService: { async authenticate() { return { id: '7', role: 'USER' }; } }, userService: {}, itemService: {}, claimService: { mine: list, forItem: list }, matchingService: { listForOwner: async(identity,id,options)=>{assert.equal(identity.id,'7');return list(id,options);} } });
@@ -22,7 +22,7 @@ test('F09: all three list routes validate pagination before service work and pre
   } finally { await http.close(); }
 });
 
-test('F09: Claim mine limits rows in SQL and counts on the same session', async () => {
+test('Claim mine limits rows in SQL and counts on the same session', async () => {
   const statements = []; let acquisitions = 0;
   const connection = {
     async query(statement, values) {

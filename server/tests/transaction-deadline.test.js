@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { inTransaction, withConnection } from '../config/db.js';
 
 for (const boundary of ['beginTransaction', 'commit', 'rollback']) {
-  test(`F02: stalled ${boundary} is bounded and destroys its session`, async () => {
+  test(`stalled ${boundary} is bounded and destroys its session`, async () => {
     let destroyed = 0, writes = 0;
     const connection = {
       async beginTransaction() {}, async commit() {}, async rollback() {},
@@ -24,7 +24,7 @@ for (const boundary of ['beginTransaction', 'commit', 'rollback']) {
   });
 }
 
-test('F02: callback resumed after deadline cannot issue a late write or COMMIT', async () => {
+test('callback resumed after deadline cannot issue a late write or COMMIT', async () => {
   let writes = 0, commits = 0, destroyed = 0, lateError;
   const connection = { async beginTransaction() {}, async commit() { commits++; }, async rollback() {},
     async query() { writes++; }, destroy() { destroyed++; } };
@@ -41,7 +41,7 @@ function holdEventLoop(ms) {
   while (performance.now() < until) {}
 }
 
-for (const method of ['query', 'execute']) test(`F02 absolute deadline: 10ms deadline / 60ms blocked event loop forbids ${method}`, async () => {
+for (const method of ['query', 'execute']) test(`Absolute deadline: 10ms deadline / 60ms blocked event loop forbids ${method}`, async () => {
   const calls = { writes: 0, commits: 0, rollbacks: 0, destroys: 0 };
   const connection = {
     async beginTransaction() {}, async [method]() { calls.writes++; },
@@ -56,7 +56,7 @@ for (const method of ['query', 'execute']) test(`F02 absolute deadline: 10ms dea
   assert.equal(error.commitOutcome, undefined, 'COMMIT was never dispatched');
 });
 
-test('F02 absolute deadline: expires immediately before COMMIT while timer is delayed', async () => {
+test('Absolute deadline: expires immediately before COMMIT while timer is delayed', async () => {
   const calls = { writes: 0, commits: 0, rollbacks: 0, destroys: 0 };
   const connection = { async beginTransaction() {}, async query() { calls.writes++; },
     async commit() { calls.commits++; }, async rollback() { calls.rollbacks++; }, destroy() { calls.destroys++; } };
@@ -68,7 +68,7 @@ test('F02 absolute deadline: expires immediately before COMMIT while timer is de
   assert.equal(error.commitOutcome, undefined);
 });
 
-for (const deadline of ['transaction', 'boundary']) test(`F02 absolute deadline: delayed microtask cannot dispatch BEGIN after ${deadline} deadline`, async () => {
+for (const deadline of ['transaction', 'boundary']) test(`Absolute deadline: delayed microtask cannot dispatch BEGIN after ${deadline} deadline`, async () => {
   const calls = { begins: 0, operations: 0, destroys: 0 };
   const connection = { async beginTransaction() { calls.begins++; }, async commit() { assert.fail('late COMMIT'); },
     async rollback() { assert.fail('late ROLLBACK'); }, destroy() { calls.destroys++; } };
@@ -79,7 +79,7 @@ for (const deadline of ['transaction', 'boundary']) test(`F02 absolute deadline:
   assert.deepEqual(calls, { begins: 0, operations: 0, destroys: 1 });
 });
 
-for (const boundary of ['beginTransaction', 'commit', 'rollback']) test(`F02 absolute deadline: delayed ${boundary} acknowledgement cannot defeat boundary timer`, async () => {
+for (const boundary of ['beginTransaction', 'commit', 'rollback']) test(`Absolute deadline: delayed ${boundary} acknowledgement cannot defeat boundary timer`, async () => {
   const calls = { begins: 0, commits: 0, rollbacks: 0, destroys: 0, operations: 0 };
   const connection = { async beginTransaction() { calls.begins++; }, async commit() { calls.commits++; },
     async rollback() { calls.rollbacks++; }, destroy() { calls.destroys++; } };
@@ -95,7 +95,7 @@ for (const boundary of ['beginTransaction', 'commit', 'rollback']) test(`F02 abs
     rollbacks: boundary === 'rollback' ? 1 : 0, destroys: 1, operations: boundary === 'beginTransaction' ? 0 : 1 });
 });
 
-test('F02 absolute deadline: expired scope stays closed and its owner destroys once without release', async () => {
+test('Absolute deadline: expired scope stays closed and its owner destroys once without release', async () => {
   let destroys = 0, releases = 0, writes = 0, lateError;
   const connection = { async beginTransaction() {}, async query(statement) {
     if (!statement.sql?.startsWith('SET SESSION')) writes++;

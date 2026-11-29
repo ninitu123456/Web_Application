@@ -43,13 +43,14 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/be-vietnam-pro/800.css";
 import "@fontsource/caveat/700.css";
-import "./styles.css";
-import "./redesign.css";
-import "./v3.css";
-import "./handover.css";
-import "./account.css";
-import "./post-claim.css";
-import "./mobile.css";
+// Global styles, in cascade order: later files build on earlier ones.
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/theme.css";
+import "./styles/handover.css";
+import "./styles/account.css";
+import "./styles/flows.css";
+import "./styles/responsive.css";
 // The home page bundles GSAP; load it on demand so other pages stay light.
 const HomePage = lazy(() =>
   import("./pages/HomePage").then((module) => ({ default: module.HomePage })),

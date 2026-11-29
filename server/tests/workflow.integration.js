@@ -11,7 +11,7 @@ import { connect } from '../../database/scripts/connection.js';
 import { migrate, migrationFiles } from '../../database/scripts/migrate.js';
 import { seed } from '../../database/seeds/sample.js';
 import { quote, tables, metadata, createTable } from '../../database/schema.js';
-import { phase5Alter } from '../../database/phase5-schema.js';
+import { supportAlter } from '../../database/support-schema.js';
 import { createDbPool, query } from '../config/db.js';
 import { createItemRepository } from '../repositories/item.repository.js';
 import { createItemService } from '../services/item.service.js';
@@ -30,7 +30,7 @@ import { createTokenService } from '../utils/jwt.js';
 import { createApp } from '../app.js';
 import { serveApp, request } from './auth/helpers.js';
 
-test('Phase 5 integration: real notifications, reports, transactions and additive migration', { timeout: 180000 }, async (t) => {
+test('Notification and report integration: real notifications, reports, transactions and additive migration', { timeout: 180000 }, async (t) => {
   assert.ok(process.env.FINDIT_ISOLATED_DATADIR, 'Run test:integration:isolated; production databases are forbidden');
   const base = configFromEnv(), owned = [];
   let connection = await connect(base, false);
@@ -86,7 +86,7 @@ test('Phase 5 integration: real notifications, reports, transactions and additiv
         return new Proxy(target, { get(target, key) {
           if (key === 'query') return (statement, values) => {
             const sql = typeof statement === 'string' ? statement : statement.sql;
-            if (!injected && matches(sql, values ?? [])) { injected = true; return target.query("SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='phase5 injected failure'"); }
+            if (!injected && matches(sql, values ?? [])) { injected = true; return target.query("SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='support injected failure'"); }
             return target.query(statement, values);
           };
           const value = target[key]; return typeof value === 'function' ? value.bind(target) : value;
@@ -376,7 +376,7 @@ test('Phase 5 integration: real notifications, reports, transactions and additiv
       assert.equal(await migrate(connection, duplicateDb), files.length - 12);
       assert.equal((await connection.query("SELECT * FROM reports WHERE active_target_key IS NULL"))[0].length, 2);
       assert.equal(last.version, '013_notification_report_support.sql');
-      assert.ok(phase5Alter('reports').includes('active_target_key'));
+      assert.ok(supportAlter('reports').includes('active_target_key'));
     });
   } finally {
     if (http) await http.close(); if (pool) await pool.end();

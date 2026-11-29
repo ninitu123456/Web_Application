@@ -1,4 +1,4 @@
-/* Shared handover flow; scoped to leave the existing FindIt pages intact. */
+/* Shared handover flow, scoped under .handover-flow. */
 .handover-flow {
   container-type: inline-size;
   padding: 24px;

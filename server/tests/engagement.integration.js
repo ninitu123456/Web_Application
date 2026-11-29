@@ -29,7 +29,7 @@ import { createTokenService } from '../utils/jwt.js';
 import { createApp } from '../app.js';
 import { serveApp, request } from './auth/helpers.js';
 
-test('Phase 2 integration: verification questions, saved items, views, stats, contact and handover', { timeout: 120000 }, async (t) => {
+test('Engagement integration: verification questions, saved items, views, stats, contact and handover', { timeout: 120000 }, async (t) => {
   assert.ok(process.env.FINDIT_ISOLATED_DATADIR, 'Use npm run test:integration:isolated');
   const base = configFromEnv(), adminConnection = await connect(base, false);
   const name = `findit_test_${randomBytes(12).toString('hex')}`;

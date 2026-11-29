@@ -6,10 +6,10 @@ Database MySQL 8 của FindIt, triển khai theo [ERD](../docs/erd.md), [yêu c�
 
 | Thành phần | Nội dung |
 | --- | --- |
-| Bảng | 11 bảng nghiệp vụ, 4 bảng tài khoản và chat, 11 bảng AI, cộng bảng kỹ thuật `_schema_migrations` |
-| `schema.js`, `features-schema.js`, `phase5-schema.js` | Nguồn định nghĩa cấu trúc; `db:build` sinh SQL từ đây |
-| `migrations/` | 30 file SQL áp dụng theo thứ tự trong manifest |
-| `database-schema.sql` | Bản xuất toàn bộ cấu trúc (27 bảng), sinh từ cùng nguồn |
+| Bảng | 11 bảng nghiệp vụ, 4 bảng tài khoản và chat, 6 bảng tương tác và bàn giao, 11 bảng AI, cộng bảng kỹ thuật `_schema_migrations` |
+| `schema.js`, `features-schema.js`, `support-schema.js` | Nguồn định nghĩa cấu trúc; `db:build` sinh SQL từ đây |
+| `migrations/` | 38 file SQL áp dụng theo thứ tự trong manifest |
+| `database-schema.sql` | Bản xuất toàn bộ cấu trúc (32 bảng và `_schema_migrations`), sinh từ cùng nguồn |
 | `seeds/` | Dữ liệu mẫu cho môi trường dev |
 | `scripts/` | CLI `init`, `migrate`, `seed`, `setup`, `verify`, `build` và runner kiểm thử cô lập |
 | `tests/` | Unit và integration tests |
@@ -23,9 +23,12 @@ Database MySQL 8 của FindIt, triển khai theo [ERD](../docs/erd.md), [yêu c�
 | `014`–`016` (AI) | `item_image_embeddings`, `ai_visual_jobs`, `ai_visual_candidates` |
 | `014`–`018` (tài khoản, chat) | `session_version`, `password_reset_tokens`, `email_outbox`, `conversations`, `messages` |
 | `017`–`024` (AI) | Revision, snapshot, kết quả, thông báo, outbox, chống trùng cảnh báo và đánh dấu dữ liệu demo |
+| `019`–`024` (tương tác) | `item_verification_questions`, `claim_answers`, `saved_items`, `item_views`, `contact_messages`, `claim_handovers` |
 | `025` | Tạo revision gốc cho danh mục ảnh AI |
+| `026` | Cho phép `claims.proof_description` để trống (câu trả lời xác minh thay cho bằng chứng tự do) |
+| `027` | Thêm mốc xóa lịch sử chat cho từng bên của `conversations` |
 
-Tiền tố `014`–`018` được dùng ở hai nhánh phát triển trước khi gộp. Tên file đầy đủ và checksum mới là định danh trong ledger, nên **không đổi tên, đổi số hay sửa** các file đã phát hành.
+Tiền tố `014`–`024` được dùng ở hai nhánh phát triển trước khi gộp. Tên file đầy đủ và checksum mới là định danh trong ledger, nên **không đổi tên, đổi số hay sửa** các file đã phát hành.
 
 ## Chuẩn bị
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createImageOperations } from '../services/image-operations.js';
 
-test('F01: bounded admission rejects overload before acquiring another connection', async () => {
+test('bounded admission rejects overload before acquiring another connection', async () => {
   let acquisitions = 0, release;
   const gate = new Promise((resolve) => { release = resolve; });
   const pool = { async getConnection() { acquisitions++; return {
@@ -18,7 +18,7 @@ test('F01: bounded admission rejects overload before acquiring another connectio
 });
 
 
-test('F01: queued admission expires without acquiring SQL and capacity recovers', async () => {
+test('queued admission expires without acquiring SQL and capacity recovers', async () => {
   let acquisitions = 0, release;
   const gate = new Promise((resolve) => { release = resolve; });
   const pool = { async getConnection() { acquisitions++; return {

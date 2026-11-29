@@ -47,7 +47,7 @@ function holdPool(pool, predicate) {
   } };
 }
 
-test('F04/F05: atomic moderation and dispute regression on isolated MySQL', { timeout: 120000 }, async (t) => {
+test('atomic moderation and dispute regression on isolated MySQL', { timeout: 120000 }, async (t) => {
   const base = configFromEnv(), name = `findit_test_${randomBytes(12).toString('hex')}`;
   const setup = await connect(base, false); let created = false, pool;
   try {
@@ -156,7 +156,7 @@ test('F04/F05: atomic moderation and dispute regression on isolated MySQL', { ti
       assert.deepEqual(after.entries.map((row) => row.status), approved ? ['APPROVED', ...entries.slice(1).map(() => 'REJECTED')] : ['REJECTED', ...entries.slice(1).map(() => 'PENDING')]);
       assert.ok(after.entries.slice(0, changed.length).every((row) => row.reviewed_at));
     });
-    await t.test('F04: pending close rejects all pending atomically, preserves history and legacy semantics', async () => {
+    await t.test('pending close rejects all pending atomically, preserves history and legacy semantics', async () => {
       const { item, entries } = await fresh(3);
       await claims.reject(owner, entries[0].id);
       const before = await effects(item.id);
@@ -185,7 +185,7 @@ test('F04/F05: atomic moderation and dispute regression on isolated MySQL', { ti
       assert.equal((await items.get(item.id)).status, 'CLOSED', 'CLOSED remains publicly readable');
       await assert.rejects(() => claims.create(admin, item.id, { proofDescription: 'new' }), (e) => e.status === 409);
     });
-    await t.test('F05: approve, reject remaining/last, terminal protection and recusal', async () => {
+    await t.test('approve, reject remaining/last, terminal protection and recusal', async () => {
       const { item, entries } = await fresh(3);
       const approved = await admins.resolveClaim(admin, entries[1].id, { decision: 'APPROVE', reason: 'Decision' });
       assert.equal(approved.claim.status, 'APPROVED'); assert.equal(approved.item.status, 'CLAIMED'); assert.equal(approved.autoRejectedClaimCount, 2);

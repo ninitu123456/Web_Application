@@ -28,7 +28,7 @@ import { createAdminService } from '../services/admin.service.js';
 import { createApp } from '../app.js';
 import { serveApp, request } from './auth/helpers.js';
 
-test('Phase 6 admin APIs: isolated MySQL authorization, moderation, lookups, dashboard and audit transactions', { timeout: 180000 }, async (t) => {
+test('Admin APIs: isolated MySQL authorization, moderation, lookups, dashboard and audit transactions', { timeout: 180000 }, async (t) => {
   assert.ok(process.env.FINDIT_ISOLATED_DATADIR, 'Run test:integration:isolated; production databases are forbidden');
   const base = configFromEnv(), connection = await connect(base, false), name = `findit_test_${randomBytes(12).toString('hex')}`;
   let pool, http, created = false;
@@ -85,10 +85,10 @@ test('Phase 6 admin APIs: isolated MySQL authorization, moderation, lookups, das
       assert.equal((await api(`/items/${found.id}/status`, admin.token, { method: 'PATCH', body: { status: 'CLOSED' } })).status, 400);
     });
     await t.test('category/location CRUD uses soft deletion, preserves referenced rows, and audits mutations', async () => {
-      const category = await api('/categories', admin.token, { method: 'POST', body: { name: 'Phase6Category' } }); assert.equal(category.status, 201);
-      assert.equal((await api('/categories', admin.token, { method: 'POST', body: { name: 'Phase6Category' } })).status, 409);
-      const location = await api('/locations', admin.token, { method: 'POST', body: { name: 'Phase6Location' } }); assert.equal(location.status, 201);
-      assert.equal((await api(`/categories/${category.json.data.id}`, admin.token, { method: 'PATCH', body: { name: 'Phase6CategoryRenamed' } })).status, 200);
+      const category = await api('/categories', admin.token, { method: 'POST', body: { name: 'AdminTestCategory' } }); assert.equal(category.status, 201);
+      assert.equal((await api('/categories', admin.token, { method: 'POST', body: { name: 'AdminTestCategory' } })).status, 409);
+      const location = await api('/locations', admin.token, { method: 'POST', body: { name: 'AdminTestLocation' } }); assert.equal(location.status, 201);
+      assert.equal((await api(`/categories/${category.json.data.id}`, admin.token, { method: 'PATCH', body: { name: 'AdminTestCategoryRenamed' } })).status, 200);
       const referenced = await items.create({ id: admin.user.id, role: 'ADMIN' }, { ...input, categoryId: category.json.data.id, locationId: location.json.data.id });
       assert.equal((await api(`/categories/${category.json.data.id}`, admin.token, { method: 'DELETE' })).json.data.isActive, false);
       assert.equal((await api(`/locations/${location.json.data.id}`, admin.token, { method: 'DELETE' })).json.data.isActive, false);

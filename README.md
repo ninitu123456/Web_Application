@@ -4,7 +4,7 @@
 
 **Website:** <https://findit.io.vn>
 
-FindIt kết nối người làm mất đồ và người nhặt được đồ trong trường. Người dùng đăng bài kèm ảnh. Hệ thống gợi ý các bài có khả năng trùng khớp theo thông tin và theo hình ảnh (AI). Người nhận đồ gửi yêu cầu kèm bằng chứng, chủ bài xác minh rồi xác nhận bàn giao.
+FindIt kết nối người làm mất đồ và người nhặt được đồ trong trường. Người dùng đăng bài kèm ảnh. Hệ thống gợi ý các bài có khả năng trùng khớp theo thông tin và theo hình ảnh (AI). Người nhặt được đặt câu hỏi xác minh; người nhận đồ trả lời các câu hỏi đó khi gửi yêu cầu, chủ bài đối chiếu rồi hai bên xác nhận bàn giao.
 
 ## Thành viên nhóm
 
@@ -21,7 +21,7 @@ FindIt kết nối người làm mất đồ và người nhặt được đồ 
 | Đăng bài mất đồ / nhặt được đồ kèm tối đa 5 ảnh, tự lưu bản nháp | Quản lý tài khoản: khóa, mở khóa |
 | Tìm kiếm, lọc theo danh mục, địa điểm, thời gian, trạng thái | Kiểm duyệt, ẩn hoặc đóng bài đăng |
 | Gợi ý bài trùng khớp theo thông tin và theo hình ảnh (AI) | Xử lý báo cáo vi phạm |
-| Gửi yêu cầu nhận đồ kèm bằng chứng; chủ bài duyệt và xác nhận bàn giao | Giải quyết tranh chấp yêu cầu nhận đồ |
+| Gửi yêu cầu nhận đồ bằng cách trả lời câu hỏi xác minh; chủ bài duyệt, hai bên xác nhận bàn giao | Giải quyết tranh chấp yêu cầu nhận đồ |
 | Nhắn tin riêng realtime, thông báo, báo cáo vi phạm | Quản lý danh mục, địa điểm và xem nhật ký hoạt động |
 
 Giao diện tiếng Việt, dùng tốt trên cả điện thoại và máy tính.

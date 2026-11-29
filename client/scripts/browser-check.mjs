@@ -461,7 +461,7 @@ export async function browserCheck({
       "Never automatically repeat an ambiguous Item POST",
     );
     await pageB.unroute("**/api/items");
-    // v3 has a separate Home page. Continue search assertions on Explore.
+    // Home is a separate page. Continue search assertions on Explore.
     await pageB.goto(`${url}/kham-pha`);
 
     const lostTitle = title + " counterpart";

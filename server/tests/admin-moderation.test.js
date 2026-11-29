@@ -57,7 +57,7 @@ test('all moderation service entrypoints reject non-admin before accessing the r
   for (const operation of [() => service.listClaims({ role: 'USER' }, {}), () => service.activityLogs(null, {}), () => service.moderateClose({ role: 'USER' }, 1, { reason: 'x' }), () => service.resolveClaim({ role: 'USER' }, 1, { reason: 'x', decision: 'APPROVE' })]) assert.throws(operation, (e) => e.status === 403);
 });
 
-test('F04/F05: four canonical admin routes validate and dispatch without changing legacy close', async () => {
+test('four canonical admin routes validate and dispatch without changing legacy close', async () => {
   const calls = [];
   const service = {
     async listClaims(actor, query) { calls.push(['claims', actor.id, query]); return { data: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } }; },

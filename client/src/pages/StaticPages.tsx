@@ -53,7 +53,7 @@ export function AboutPage() {
             "Mỗi lần trao trả thành công là một lần sinh viên giúp sinh viên.",
           ],
         ].map(([icon, title, text]) => (
-          <article className="v3-card value-card" key={title}>
+          <article className="panel-card value-card" key={title}>
             <span className="how-icon">
               <Icon name={icon as "shield"} width="24" height="24" />
             </span>
@@ -63,7 +63,7 @@ export function AboutPage() {
         ))}
       </div>
       <section
-        className="v3-card rules"
+        className="panel-card rules"
         id="quy-tac"
         aria-labelledby="rules-title"
       >
@@ -165,7 +165,7 @@ export function ContactPage() {
             ],
             ["clock", "Phản hồi", "Trong giờ hành chính, thứ 2 – thứ 6"],
           ].map(([icon, label, value]) => (
-            <div className="v3-card contact-item" key={label}>
+            <div className="panel-card contact-item" key={label}>
               <span className="fact-icon">
                 <Icon name={icon as "mail"} />
               </span>
@@ -177,7 +177,7 @@ export function ContactPage() {
           ))}
         </div>
       </div>
-      <form className="v3-card contact-form" onSubmit={submit} noValidate>
+      <form className="panel-card contact-form" onSubmit={submit} noValidate>
         <h2>Gửi tin nhắn</h2>
         <div className="two">
           <Input

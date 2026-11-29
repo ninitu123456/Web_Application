@@ -26,7 +26,7 @@ async function checksums(directory) {
   return Promise.all(reportPaths.map(async (path) => ({ path, sha256: digest(await readFile(join(directory, path))) })));
 }
 
-test('F10: source manifest includes unloaded repositories, bootstrap and operational scripts', async () => {
+test('source manifest includes unloaded repositories, bootstrap and operational scripts', async () => {
   const { source, sourceHash, manifest } = await inventory();
   for (const path of ['server/server.js', 'server/repositories/claim.repository.js', 'server/repositories/health.repository.js', 'server/config/db.js', 'server/middleware/security.js', 'server/scripts/cleanup-images.js', 'database/scripts/config.js']) assert.ok(source.includes(path));
   assert.ok(!source.some((path) => path.includes('/tests/') || path === 'server/scripts/test-coverage.js'));
@@ -113,7 +113,7 @@ test('P2: real merge enforces the complete report contract, including forged rep
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test('F10: merge refuses mismatched SHA and tampered raw artifacts before reporting', async () => {
+test('merge refuses mismatched SHA and tampered raw artifacts before reporting', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'findit-coverage-gate-'));
   try {
     const current = await inventory(), unit = join(directory, 'unit');
@@ -128,7 +128,7 @@ test('F10: merge refuses mismatched SHA and tampered raw artifacts before report
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test('F10: integrity rejects missing/failed/skipped totals and missing test/bootstrap process coverage', () => {
+test('integrity rejects missing/failed/skipped totals and missing test/bootstrap process coverage', () => {
   const passing = '# tests 3\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n';
   assert.equal(parseTotals(passing).tests, 3);
   for (const bad of ['', passing.replace('# fail 0', '# fail 1'), passing.replace('# skipped 0', '# skipped 1'), passing.replace('# pass 3', '# pass 2')]) assert.throws(() => parseTotals(bad));

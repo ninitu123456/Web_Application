@@ -1,6 +1,6 @@
 # FindIt — Thiết kế cơ sở dữ liệu (ERD)
 
-Tài liệu mô tả thiết kế logic của database MySQL 8. Định nghĩa vật lý nằm trong `database/schema.js`, `database/features-schema.js`, `database/phase5-schema.js` và thư mục `database/migrations/`; cách cài đặt và vận hành xem [README database](../database/README.md).
+Tài liệu mô tả thiết kế logic của database MySQL 8. Định nghĩa vật lý nằm trong `database/schema.js`, `database/features-schema.js`, `database/support-schema.js` và thư mục `database/migrations/`; cách cài đặt và vận hành xem [README database](../database/README.md).
 
 ## 1. Quy ước
 
@@ -25,7 +25,7 @@ Tài liệu mô tả thiết kế logic của database MySQL 8. Định nghĩa v
 
 ## 2. Tổng quan
 
-Database gồm 26 bảng chia ba nhóm, cộng bảng kỹ thuật `_schema_migrations` lưu lịch sử migration.
+Database gồm 32 bảng chia bốn nhóm, cộng bảng kỹ thuật `_schema_migrations` lưu lịch sử migration.
 
 | Nhóm | Số bảng | Bảng |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Trạng thái hiển thị `PUBLIC`/`HIDDEN` không có cột riêng. Hệ thố
 | `claim_id` | BIGINT UNSIGNED | PK | Mã Claim |
 | `claimant_id` | BIGINT UNSIGNED | FK, NN | Người gửi |
 | `item_id` | BIGINT UNSIGNED | FK, NN | Bài được yêu cầu |
-| `proof_description` | TEXT | NN | Bằng chứng sở hữu |
+| `proof_description` | TEXT | NULL | Mô tả bằng chứng; chỉ dùng cho bài cũ chưa có câu hỏi xác minh (bằng chứng chính nằm trong `claim_answers`) |
 | `status` | ENUM(`PENDING`, `APPROVED`, `REJECTED`, `COMPLETED`) | NN, DEFAULT `'PENDING'` | Trạng thái |
 | `submitted_at` | DATETIME | NN | Thời điểm gửi |
 | `reviewed_at` | DATETIME | NULL | Thời điểm xét duyệt |
@@ -224,10 +224,21 @@ UQ trên (`claimant_id`, `item_id`): mỗi người một Claim cho một bài.
 | --- | --- | --- |
 | `password_reset_tokens` | Token đặt lại mật khẩu (chỉ lưu SHA-256), hết hạn sau 15 phút | PK `token_hash`; FK `user_id` |
 | `email_outbox` | Hàng đợi email gửi qua Resend, có lease và thử lại | UQ (`user_id`, `event_key`) |
-| `conversations` | Cuộc trò chuyện giữa hai người; lưu tin đã đọc của mỗi bên | UQ (`user_low`, `user_high`); CHECK `user_low <> user_high` |
+| `conversations` | Cuộc trò chuyện giữa hai người; lưu tin đã đọc và mốc xóa lịch sử (`cleared_low`, `cleared_high`) của mỗi bên | UQ (`user_low`, `user_high`); CHECK `user_low <> user_high` |
 | `messages` | Tin nhắn, tối đa 2.000 ký tự | UQ (`sender_id`, `client_id`) chống gửi trùng |
 
-## 5. Bảng gợi ý bằng hình ảnh (AI)
+## 5. Bảng tương tác và bàn giao
+
+| Bảng | Mục đích | Ràng buộc chính |
+| --- | --- | --- |
+| `item_verification_questions` | 1–3 câu hỏi xác minh của bài `FOUND` (≤ 200 ký tự), công khai | UQ (`item_id`, `position`); CHECK `position` 1–3 |
+| `claim_answers` | Câu trả lời của người gửi Claim (≤ 300 ký tự); đây là bằng chứng sở hữu | UQ (`claim_id`, `question_id`) |
+| `saved_items` | Bài người dùng đã lưu | UQ (`user_id`, `item_id`) |
+| `item_views` | Lượt xem bài, `viewer_key` là mã băm để chống đếm trùng | Index (`item_id`, `viewer_key`, `viewed_at`) |
+| `contact_messages` | Tin gửi qua form Liên hệ; `ADMIN` đánh dấu đã xử lý | `status` `NEW`/`HANDLED` |
+| `claim_handovers` | Lịch hẹn bàn giao, xác nhận của hai bên và khiếu nại cho mỗi Claim | PK `claim_id`; `appointment_status` `NONE`/`PROPOSED`/`ACCEPTED` |
+
+## 6. Bảng gợi ý bằng hình ảnh (AI)
 
 | Bảng | Mục đích |
 | --- | --- |
@@ -242,7 +253,7 @@ UQ trên (`claimant_id`, `item_id`): mỗi người một Claim cho một bài.
 
 Thông báo AI đang tắt trên production; xem [triển khai](deployment.md#gợi-ý-bằng-hình-ảnh-ai).
 
-## 6. Quan hệ giữa các bảng nghiệp vụ
+## 7. Quan hệ giữa các bảng nghiệp vụ
 
 | Bảng cha | Bảng con | Ý nghĩa |
 | --- | --- | --- |
@@ -262,25 +273,26 @@ Thông báo AI đang tắt trên production; xem [triển khai](deployment.md#g�
 
 Bài `LOST` và bài `FOUND` có quan hệ nhiều – nhiều qua bảng trung gian `matches`: mỗi cặp ghép nối là một bản ghi.
 
-## 7. Ràng buộc nghiệp vụ do backend đảm bảo
+## 8. Ràng buộc nghiệp vụ do backend đảm bảo
 
 Database không tự kiểm tra hết các quy tắc sau; backend kiểm tra trong service và transaction. Chi tiết xem [quy tắc nghiệp vụ](business-rules.md).
 
-### 7.1. Ghép nối
+### 8.1. Ghép nối
 
 - `lost_item_id` trỏ tới bài `LOST`, `found_item_id` trỏ tới bài `FOUND`.
 - Cả hai bài đang ở trạng thái và chế độ hiển thị hợp lệ để ghép nối.
 
-### 7.2. Tạo Claim
+### 8.2. Tạo Claim
 
 - Bài có loại `FOUND`, đang `OPEN` hoặc `CLAIM_PENDING` và đang hiển thị.
 - Người gửi không phải chủ bài.
+- Claim trả lời đủ mọi câu hỏi trong `item_verification_questions` của bài; câu trả lời lưu vào `claim_answers` trong cùng transaction.
 
-### 7.3. Xét duyệt Claim
+### 8.3. Xét duyệt Claim
 
 Mỗi bài `FOUND` có tối đa một Claim `APPROVED` hoặc `COMPLETED`. UQ (`claimant_id`, `item_id`) không đủ để đảm bảo điều này vì nhiều người khác nhau vẫn gửi Claim cho cùng một bài, nên backend khóa dòng bài (`SELECT ... FOR UPDATE`) trong transaction khi xét duyệt.
 
-### 7.4. Đồng bộ trạng thái
+### 8.4. Đồng bộ trạng thái
 
 | Tình huống | Trạng thái bài |
 | --- | --- |
@@ -290,6 +302,6 @@ Mỗi bài `FOUND` có tối đa một Claim `APPROVED` hoặc `COMPLETED`. UQ (
 | Hoàn tất bàn giao | `RETURNED` |
 | Chủ bài hoặc `ADMIN` đóng bài | `CLOSED` |
 
-### 7.5. Bảo toàn dữ liệu
+### 8.5. Bảo toàn dữ liệu
 
 Đóng hoặc kiểm duyệt bài không làm mất Claim, báo cáo, nhật ký hay phá vỡ tham chiếu giữa các bảng. Backend phải truyền `updated_at` khi sửa dữ liệu vì database không có trigger tự cập nhật.

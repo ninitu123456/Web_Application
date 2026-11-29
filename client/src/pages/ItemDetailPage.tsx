@@ -205,7 +205,7 @@ function Detail({ item }: { item: Item }) {
     </Button>
   );
   return (
-    <section className="page-section detail-v3 pd">
+    <section className="page-section detail-page pd">
       {arrival.error && (
         <p className="notice" role="alert">
           {arrival.error}

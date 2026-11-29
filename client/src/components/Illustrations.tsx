@@ -1,5 +1,5 @@
 // Static illustrations used when an item has no photo, and the FindIt mascot.
-// Generated from the approved v3 design files; ids are made unique per render.
+// Generated from the approved design files; ids are made unique per render.
 import { useId } from "react";
 
 const ART = {

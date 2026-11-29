@@ -53,7 +53,7 @@ export async function execute(args, env = process.env, echo = true) {
   if (code !== 0) throw new Error(`Coverage child exited ${code}\n${output.slice(-4000)}`);
   return output;
 }
-export function outputRoot(value = 'coverage/audit3') {
+export function outputRoot(value = 'coverage/reports') {
   const path = resolve(root, value), parent = resolve(root, 'coverage');
   if (!path.startsWith(parent + sep)) throw new Error('Coverage output must be inside repository coverage/');
   return path;

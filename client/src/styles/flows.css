@@ -1,6 +1,6 @@
 /*
- * Post flow, claim review and item detail redesign (designs 01-09).
- * Loaded before mobile.css; every rule is scoped to a new class prefix:
+ * Post flow, claim modal, claim review and item detail.
+ * Loaded before responsive.css; every rule is scoped to a class prefix:
  *   pf-  post form wizard      cm-  claim modal
  *   cr-  claim review cards    ai-  AI suggestion rows
  *   pd-  item detail page
@@ -903,7 +903,7 @@
 }
 
 /* ================================================================
- * Claim modal (design 05)
+ * Claim modal
  * ================================================================ */
 dialog.claim-modal {
   width: min(600px, calc(100vw - 32px));
@@ -1079,7 +1079,7 @@ dialog.claim-modal {
 }
 
 /* ================================================================
- * Claim review cards (designs 06 and 08)
+ * Claim review cards
  * ================================================================ */
 .cr-list {
   display: flex;
@@ -1273,7 +1273,7 @@ dialog.claim-modal {
 }
 
 /* ================================================================
- * AI suggestion rows (design 07)
+ * AI suggestion rows
  * ================================================================ */
 .ai-head h2 {
   display: flex;
@@ -1506,7 +1506,7 @@ dialog.claim-modal {
 }
 
 /* ================================================================
- * Item detail (designs 07, 08, 09)
+ * Item detail
  * ================================================================ */
 .pd {
   padding-bottom: 72px;
@@ -2042,10 +2042,10 @@ dialog.claim-modal {
 }
 
 /* ================================================================
- * Polish fixes
+ * Page-specific adjustments
  * ================================================================ */
 /* Explore search: the bar is the frame; the inner field stays borderless
-   (v3.css ".field input" re-added a border and the button sat lower). */
+   (theme.css ".field input" adds a border that would misalign the button). */
 .search-bar {
   align-items: center;
 }

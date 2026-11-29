@@ -2,7 +2,7 @@ import { featureTables, sessionAlter, claimProofAlter, claimProofVersion, chatCl
 import { mkdir, writeFile, readdir, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { tables, metadata, createTable } from '../schema.js';
-import { phase5Additions, phase5Alter } from '../phase5-schema.js';
+import { supportAdditions, supportAlter } from '../support-schema.js';
 
 const root = new URL('../', import.meta.url);
 await mkdir(new URL('migrations/', root), { recursive: true });
@@ -14,7 +14,7 @@ const generatedVisualNames = new Set(visualTables.map((_, index) => `${String(in
 for (const name of await readdir(new URL('migrations/', root))) {
   if (/^\d{3}_ai_visual_.*\.sql$/.test(name) && !generatedVisualNames.has(name)) await unlink(new URL(`migrations/${name}`, root));
 }
-await writeFile(new URL('migrations/013_notification_report_support.sql', root), Object.keys(phase5Additions).map(phase5Alter).join('\n') + '\n');
+await writeFile(new URL('migrations/013_notification_report_support.sql', root), Object.keys(supportAdditions).map(supportAlter).join('\n') + '\n');
 for (const [index, table] of legacyTables.entries()) {
   const sql = createTable(table);
   const name = `${String(index + 1).padStart(3, '0')}_${table.name}.sql`;
@@ -36,7 +36,7 @@ await writeFile(new URL('database-schema.sql', root),
   '\nCREATE INDEX `idx_items_status_event_date` ON `items` (`status`, `event_date`);\n' +
   'CREATE INDEX `idx_items_type_status` ON `items` (`type`, `status`);\n' +
   'CREATE INDEX `idx_items_created_at` ON `items` (`created_at`);\n' +
-  Object.keys(phase5Additions).map(phase5Alter).join('\n') + '\n' + catalogSeedSql + '\n' + sessionAlter + '\n' + featureTables.map(createTable).join('\n') + '\n' + claimProofAlter + '\n' + chatClearAlter + '\n');
+  Object.keys(supportAdditions).map(supportAlter).join('\n') + '\n' + catalogSeedSql + '\n' + sessionAlter + '\n' + featureTables.map(createTable).join('\n') + '\n' + claimProofAlter + '\n' + chatClearAlter + '\n');
 await writeFile(new URL(`migrations/${chatClearVersion}`, root), chatClearAlter + '\n');
 await writeFile(new URL(`migrations/${claimProofVersion}`, root), claimProofAlter + '\n');
 await writeFile(new URL('migrations/014_session_version.sql', root), sessionAlter + '\n');
