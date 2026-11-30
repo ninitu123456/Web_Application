@@ -12,6 +12,7 @@
     "test:browser": "node scripts/test-browser.mjs",
     "test:responsive": "node scripts/mobile-responsive-check.mjs",
     "test:mobile-final": "node scripts/mobile-final-audit.mjs",
+    "test:mobile-dock": "node scripts/mobile-dock-regression.mjs",
     "test:handover": "node scripts/handover-check.mjs",
     "format": "prettier --write src scripts vite.config.ts",
     "format:check": "prettier --check src scripts vite.config.ts"

@@ -1,0 +1,10 @@
+{
+  "checks": 424,
+  "rowsWithNav": 416,
+  "minimumContentNavGap": 12,
+  "maximumContentDockIntersection": 0,
+  "maximumDocumentScrollY": 0,
+  "outsideVisualViewport": 0,
+  "paintHitLeaks": 0,
+  "consoleErrors": 0
+}

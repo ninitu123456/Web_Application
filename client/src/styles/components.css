@@ -258,6 +258,9 @@ h3 {
 .page-scroll {
   display: contents;
 }
+.mobile-dock {
+  display: contents;
+}
 .footer {
   margin-top: 96px;
   background: var(--ink);
@@ -1020,9 +1023,6 @@ h3 {
   }
   .bottom-nav {
     position: relative;
-    z-index: 20;
-    margin: 12px max(12px, env(safe-area-inset-right)) 0
-      max(12px, env(safe-area-inset-left));
     height: var(--mobile-nav-height);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

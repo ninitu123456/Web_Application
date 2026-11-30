@@ -82,16 +82,33 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "header" "content" "dock";
     height: var(--visual-height, 100dvh);
     min-height: 0;
-    padding-bottom: var(--mobile-safe-bottom);
+  }
+  .app-bg > .header {
+    grid-area: header;
+    position: relative;
+    top: auto;
   }
   .page-scroll {
+    grid-area: content;
     display: block;
+    /* Own the containing block as well as the scrollport. Positioned route
+       children must scroll/clip here instead of using the document viewport. */
+    position: relative;
+    min-width: 0;
     min-height: 0;
     overflow-y: auto;
     scroll-padding-block: 16px;
     overscroll-behavior-y: contain;
+  }
+  .mobile-dock {
+    grid-area: dock;
+    display: block;
+    padding: 12px max(12px, env(safe-area-inset-right))
+      var(--mobile-safe-bottom) max(12px, env(safe-area-inset-left));
+    background: #eaf1ff;
   }
   .main {
     width: 100%;

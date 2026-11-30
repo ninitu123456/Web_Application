@@ -1,5 +1,7 @@
 **FindIt — kiểm tra giao diện mobile, ngày 30/11/2026**
 
+**Cập nhật sau phản hồi thiết bị thật:** Người dùng vẫn gặp overlap ở chiều dọc trên iPhone iOS 26.5.2. Kết quả 582 phép đo dưới đây là lịch sử của audit trước, không chứng minh đã hết lỗi trên iPhone. Xem [điều tra và regression bổ sung](MOBILE_DOCK_REGRESSION.md) cùng [ảnh mới](presentation/screenshots/mobile-dock-regression/).
+
 Nhánh: `fix/findit-mobile-visual-audit-20261130`. Base: `aee62a673c6b7e8bd389b47f4fb61e4fa09d3412`.
 
 Commit giao diện: `419a5df` — `fix(ui): isolate mobile navigation and improve viewport layouts`. Báo cáo, harness và ảnh được lưu trong commit kiểm thử tiếp theo trên cùng nhánh.

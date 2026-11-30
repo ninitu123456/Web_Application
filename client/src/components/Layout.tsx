@@ -24,7 +24,9 @@ export function Layout() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  // Safari's keyboard can resize only the visual viewport, without changing dvh.
+  // Safari can change the visual viewport independently of the layout viewport
+  // during toolbar/keyboard and orientation transitions. Re-read on scrolling
+  // too; the shell and its dock must always use the same available height.
   useEffect(() => {
     const viewport = window.visualViewport;
     const update = () => {
@@ -35,10 +37,16 @@ export function Layout() {
     };
     update();
     viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
     window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    window.addEventListener("pageshow", update);
     return () => {
       viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+      window.removeEventListener("pageshow", update);
       document.documentElement.style.removeProperty("--visual-height");
     };
   }, []);
@@ -289,47 +297,49 @@ export function Layout() {
           </div>
         </footer>
       </div>
-      <nav className="bottom-nav" aria-label="Điều hướng nhanh">
-        <NavLink to="/" end>
-          <Icon name="home" />
-          Trang chủ
-        </NavLink>
-        <NavLink to="/kham-pha">
-          <Icon name="search" />
-          Khám phá
-        </NavLink>
-        <NavLink className="bottom-post" to="/dang-bai" aria-label="Đăng tin">
-          <Icon name="plus" width="24" height="24" />
-        </NavLink>
-        <NavLink
-          to="/tin-nhan"
-          aria-label={`Tin nhắn, ${chat.unread} chưa đọc`}
-        >
-          <Icon name="message" />
-          Tin nhắn
-          {chat.unread > 0 && (
-            <span className="bottom-count">{count(chat.unread)}</span>
-          )}
-        </NavLink>
-        <NavLink
-          to={user ? "/ho-so" : "/dang-nhap"}
-          className={
-            user &&
-            [
-              "/bai-dang-cua-toi",
-              "/yeu-cau-cua-toi",
-              "/da-luu",
-              "/thong-bao",
-              "/bao-cao-cua-toi",
-            ].includes(location.pathname)
-              ? "active"
-              : undefined
-          }
-        >
-          <Icon name="user" />
-          {user ? "Tài khoản" : "Đăng nhập"}
-        </NavLink>
-      </nav>
+      <div className="mobile-dock">
+        <nav className="bottom-nav" aria-label="Điều hướng nhanh">
+          <NavLink to="/" end>
+            <Icon name="home" />
+            Trang chủ
+          </NavLink>
+          <NavLink to="/kham-pha">
+            <Icon name="search" />
+            Khám phá
+          </NavLink>
+          <NavLink className="bottom-post" to="/dang-bai" aria-label="Đăng tin">
+            <Icon name="plus" width="24" height="24" />
+          </NavLink>
+          <NavLink
+            to="/tin-nhan"
+            aria-label={`Tin nhắn, ${chat.unread} chưa đọc`}
+          >
+            <Icon name="message" />
+            Tin nhắn
+            {chat.unread > 0 && (
+              <span className="bottom-count">{count(chat.unread)}</span>
+            )}
+          </NavLink>
+          <NavLink
+            to={user ? "/ho-so" : "/dang-nhap"}
+            className={
+              user &&
+              [
+                "/bai-dang-cua-toi",
+                "/yeu-cau-cua-toi",
+                "/da-luu",
+                "/thong-bao",
+                "/bao-cao-cua-toi",
+              ].includes(location.pathname)
+                ? "active"
+                : undefined
+            }
+          >
+            <Icon name="user" />
+            {user ? "Tài khoản" : "Đăng nhập"}
+          </NavLink>
+        </nav>
+      </div>
     </div>
   );
 }
