@@ -316,6 +316,9 @@
     padding: 12px 10px;
     align-items: flex-start;
     font-size: 14px;
+    /* GSAP owns the intro transform; a CSS transform transition competes
+       with its initialization and can leave these cards translated 24px. */
+    transition: box-shadow 0.25s;
   }
   .hero-entry .entry-icon {
     width: 32px;

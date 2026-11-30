@@ -2,7 +2,34 @@
 
 Nhánh: `fix/findit-mobile-visual-audit-20261130`. Bản đối chiếu lần này là `d763603`, tức implementation đã được báo PASS 582 phép đo, không phải baseline `aee62a6` của audit trước.
 
-Người dùng xác nhận iOS **26.5.2**: lỗi ở chiều dọc, chiều ngang không bị. Bản sửa cần được người dùng kiểm tra lại trên chính iPhone đó. Chưa có kết quả PASS trên thiết bị thật.
+Người dùng xác nhận iOS **26.5.2**: lỗi ở chiều dọc, chiều ngang không bị. Sau commit `a3211bb`, người dùng báo còn bị che; ảnh gửi tiếp theo và câu trả lời xác nhận đã làm rõ vị trí cần sửa: **khối “12.500+ – Người dùng” bị hai ô hành động phía trên chồng vào**, không phải giao nhau giữa chính các box nav và scrollport. Lỗi hero này đã được tái hiện trực tiếp và sửa như phần cập nhật bên dưới. Chưa có xác nhận iPhone thật sau lần sửa hero.
+
+**Cập nhật: đã xác định đúng lỗi hero trong ảnh người dùng**
+
+`.hero-entry` có CSS `transition: transform 0.25s, box-shadow 0.25s`, đồng thời GSAP intro dùng `.from(..., { y:24, ... })` trên chính các card này. Trong bản dev local, sau khi intro kết thúc, cả hai card vẫn có inline/computed transform `translate(0px,24px)` và GSAP cache y=24px, trong khi `.hero-stats` đã về y=0. Margin 20px giữa wrapper `.hero-entries` và stats vẫn đúng, nhưng các card thật tràn xuống ngoài wrapper 24px: **20 − 24 = −4px**, tức chồng lên stats 4px. Đã tái hiện cùng hình dạng ảnh người dùng trên cả Chromium và WebKit ở 320/375/390/414/430px.
+
+Phép đối chiếu chỉ bỏ riêng CSS transform transition trước lúc GSAP khởi tạo: card kết thúc ở y=0, khoảng cách khôi phục đúng 20px trên cả hai engine. Bản sửa áp dụng đúng thay đổi đó trong rule mobile `.hero-entry` ở `responsive.css`: `transition: box-shadow 0.25s`. GSAP tiếp tục điều khiển animation transform; shadow transition vẫn giữ. Không tăng margin, không dời stats, không đổi DOM, header, navigation, số thống kê hay CSS desktop.
+
+[Regression mới](client/scripts/home-hero-spacing-check.mjs) đo `getBoundingClientRect()` của **từng card thật**, đối chiếu với top của stats ở mỗi animation frame trong 2,6 giây; có motion bật/tắt, reload, ngang → dọc và SPA quay lại Homepage. Bản baseline lấy CSS từ `a3211bb`. Không chèn CSS thay thế vào ảnh, không dùng probe tổng hợp cho kết quả này.
+
+| Regression hero | Trước sửa | Sau sửa |
+| --- | --- | --- |
+| Tổng kịch bản Chromium + WebKit | 16/26 FAIL | 26/26 PASS |
+| 16 kịch bản bật animation, gồm reload/rotation/SPA | Gap cuối −4px | Gap cuối 20px |
+| 10 kịch bản reduced motion | PASS, gap 20px | PASS, gap 20px |
+| Console error | 0 | 0 |
+
+Bằng chứng: [before-results.json](presentation/screenshots/home-hero-spacing/before-results.json), [after-results.json](presentation/screenshots/home-hero-spacing/after-results.json), [WebKit trước](presentation/screenshots/home-hero-spacing/before-webkit-430-no-preference.png), [WebKit sau](presentation/screenshots/home-hero-spacing/after-webkit-430-no-preference.png). Ảnh là dữ liệu tổng hợp; không đưa ảnh riêng từ Downloads của người dùng vào Git.
+
+Đã xem hai contact sheet đối chiếu trước/sau ở cả năm chiều rộng, cùng ảnh lớn 430px: [Chromium](presentation/screenshots/home-hero-spacing/comparison-chromium.png), [WebKit](presentation/screenshots/home-hero-spacing/comparison-webkit.png). Cả 26 kịch bản sau sửa có gap nhỏ nhất và gap cuối đều 20px. Lượt sửa hero hoàn tất thêm unit 22 file/154 test, typecheck, format, build và [responsive 324 tổ hợp](presentation/screenshots/home-hero-spacing/responsive-results.json), tất cả PASS; responsive overflow/console error 0. Build vẫn có cảnh báo chunk >500kB. [So pixel desktop guest 1440×900](presentation/screenshots/home-hero-spacing/desktop-comparison.json) có 0 channel khác nhau trên từng engine.
+
+Các kiểm tra cũ mặc định reduced motion nên không kích hoạt xung đột này. Kiểm tra animation riêng trước đây chỉ xem how-card/opacity; bounding box `.hero-entries` vẫn để đúng margin 20px dù các card con đã tràn xuống 24px. Đây là nguyên nhân cụ thể của việc bỏ sót lỗi hero, khác với các diagnostic về dock ở phần lịch sử bên dưới.
+
+Chạy: `npm.cmd run test:hero-spacing -- --baseline` (dự kiến exit 1), rồi `npm.cmd run test:hero-spacing` (exit 0). Dùng cùng `PLAYWRIGHT_BROWSERS_PATH` như hướng dẫn bên dưới.
+
+Trên iPhone cần **tải lại trang** sau sửa: CSS HMR đơn thuần không xóa inline transform/cache của GSAP đã tạo trong phiên cũ. Chưa tuyên bố PASS trên iPhone thật trước khi người dùng kiểm tra lại.
+
+**Lịch sử điều tra dock trước khi ảnh làm rõ lỗi hero**
 
 **Điều tra và giới hạn kết luận root cause**
 

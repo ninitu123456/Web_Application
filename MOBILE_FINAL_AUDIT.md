@@ -1,6 +1,6 @@
 **FindIt — kiểm tra giao diện mobile, ngày 30/11/2026**
 
-**Cập nhật sau phản hồi thiết bị thật:** Người dùng vẫn gặp overlap ở chiều dọc trên iPhone iOS 26.5.2. Kết quả 582 phép đo dưới đây là lịch sử của audit trước, không chứng minh đã hết lỗi trên iPhone. Xem [điều tra và regression bổ sung](MOBILE_DOCK_REGRESSION.md) cùng [ảnh mới](presentation/screenshots/mobile-dock-regression/).
+**Cập nhật theo ảnh thiết bị thật:** Người dùng đã làm rõ vị trí overlap là khối “12.500+ – Người dùng” với hai ô hành động phía trên. Đã tái hiện card dịch xuống 24px do CSS transform transition xung đột GSAP, chồng vào margin 20px; bản sửa mobile khôi phục gap 20px, regression 26/26 PASS. Xem [nguyên nhân và kết quả mới nhất](MOBILE_DOCK_REGRESSION.md) cùng [ảnh hero trước/sau](presentation/screenshots/home-hero-spacing/). Kết quả 582 phép đo dưới đây là lịch sử của audit trước, không phải xác nhận PASS trên iPhone thật sau sửa.
 
 Nhánh: `fix/findit-mobile-visual-audit-20261130`. Base: `aee62a673c6b7e8bd389b47f4fb61e4fa09d3412`.
 

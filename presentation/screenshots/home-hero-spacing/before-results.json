@@ -1,0 +1,2629 @@
+{
+  "baselineRef": "a3211bb",
+  "baseline": true,
+  "results": [
+    {
+      "label": "chromium-320-no-preference",
+      "animated": true,
+      "width": 320,
+      "frameCount": 158,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2607.0999999996275,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 246,
+              "height": 65,
+              "top": 533.046875,
+              "right": 283,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 246,
+              "height": 65,
+              "top": 606.046875,
+              "right": 283,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2607.0999999996275,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 246,
+              "height": 65,
+              "top": 533.046875,
+              "right": 283,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 246,
+              "height": 65,
+              "top": 606.046875,
+              "right": 283,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 320,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-375-no-preference",
+      "animated": true,
+      "width": 375,
+      "frameCount": 155,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2608.699999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 301,
+              "height": 65,
+              "top": 533.046875,
+              "right": 338,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 301,
+              "height": 65,
+              "top": 606.046875,
+              "right": 338,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2608.699999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 301,
+              "height": 65,
+              "top": 533.046875,
+              "right": 338,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 301,
+              "height": 65,
+              "top": 606.046875,
+              "right": 338,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 375,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-390-no-preference",
+      "animated": true,
+      "width": 390,
+      "frameCount": 153,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2608.9000000003725,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 191,
+              "bottom": 639.234375,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 353,
+              "bottom": 639.234375,
+              "left": 199
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2608.9000000003725,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 191,
+              "bottom": 639.234375,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 353,
+              "bottom": 639.234375,
+              "left": 199
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 390,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-414-no-preference",
+      "animated": true,
+      "width": 414,
+      "frameCount": 157,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2609.4000000003725,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 640.546875,
+          "width": 340,
+          "height": 158,
+          "top": 640.546875,
+          "right": 377,
+          "bottom": 798.546875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 540.546875,
+              "width": 166,
+              "height": 104,
+              "top": 540.546875,
+              "right": 203,
+              "bottom": 644.546875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 540.546875,
+              "width": 166,
+              "height": 104,
+              "top": 540.546875,
+              "right": 377,
+              "bottom": 644.546875,
+              "left": 211
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2609.4000000003725,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 640.546875,
+          "width": 340,
+          "height": 158,
+          "top": 640.546875,
+          "right": 377,
+          "bottom": 798.546875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 540.546875,
+              "width": 166,
+              "height": 104,
+              "top": 540.546875,
+              "right": 203,
+              "bottom": 644.546875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 540.546875,
+              "width": 166,
+              "height": 104,
+              "top": 540.546875,
+              "right": 377,
+              "bottom": 644.546875,
+              "left": 211
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 414,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-430-no-preference",
+      "animated": true,
+      "width": 430,
+      "frameCount": 150,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2614.199999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2614.199999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-430-reload",
+      "animated": true,
+      "width": 430,
+      "frameCount": 145,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2612.199999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2612.199999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-430-portrait-after-rotation",
+      "animated": true,
+      "width": 430,
+      "frameCount": 158,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2614,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 329.078125,
+          "width": 356,
+          "height": 158,
+          "top": 329.078125,
+          "right": 393,
+          "bottom": 487.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 211,
+              "bottom": 333.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 393,
+              "bottom": 333.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2614,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 329.078125,
+          "width": 356,
+          "height": 158,
+          "top": 329.078125,
+          "right": 393,
+          "bottom": 487.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 211,
+              "bottom": 333.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 393,
+              "bottom": 333.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-430-spa-return",
+      "animated": true,
+      "width": 430,
+      "frameCount": 142,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2603.199999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2603.199999999255,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "chromium-320-reduce",
+      "animated": false,
+      "width": 320,
+      "frameCount": 11,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 153.59999999962747,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 246,
+              "height": 65,
+              "top": 509.046875,
+              "right": 283,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 246,
+              "height": 65,
+              "top": 582.046875,
+              "right": 283,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 153.59999999962747,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 246,
+              "height": 65,
+              "top": 509.046875,
+              "right": 283,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 246,
+              "height": 65,
+              "top": 582.046875,
+              "right": 283,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 320,
+      "failures": []
+    },
+    {
+      "label": "chromium-375-reduce",
+      "animated": false,
+      "width": 375,
+      "frameCount": 12,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 163.80000000074506,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 301,
+              "height": 65,
+              "top": 509.046875,
+              "right": 338,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 301,
+              "height": 65,
+              "top": 582.046875,
+              "right": 338,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 163.80000000074506,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 301,
+              "height": 65,
+              "top": 509.046875,
+              "right": 338,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 301,
+              "height": 65,
+              "top": 582.046875,
+              "right": 338,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 375,
+      "failures": []
+    },
+    {
+      "label": "chromium-390-reduce",
+      "animated": false,
+      "width": 390,
+      "frameCount": 11,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 151.90000000037253,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 191,
+              "bottom": 615.234375,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 353,
+              "bottom": 615.234375,
+              "left": 199
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 151.90000000037253,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 191,
+              "bottom": 615.234375,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 353,
+              "bottom": 615.234375,
+              "left": 199
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 390,
+      "failures": []
+    },
+    {
+      "label": "chromium-414-reduce",
+      "animated": false,
+      "width": 414,
+      "frameCount": 11,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 159.59999999962747,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 640.546875,
+          "width": 340,
+          "height": 158,
+          "top": 640.546875,
+          "right": 377,
+          "bottom": 798.546875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 516.546875,
+              "width": 166,
+              "height": 104,
+              "top": 516.546875,
+              "right": 203,
+              "bottom": 620.546875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 516.546875,
+              "width": 166,
+              "height": 104,
+              "top": 516.546875,
+              "right": 377,
+              "bottom": 620.546875,
+              "left": 211
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 159.59999999962747,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 640.546875,
+          "width": 340,
+          "height": 158,
+          "top": 640.546875,
+          "right": 377,
+          "bottom": 798.546875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 516.546875,
+              "width": 166,
+              "height": 104,
+              "top": 516.546875,
+              "right": 203,
+              "bottom": 620.546875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 516.546875,
+              "width": 166,
+              "height": 104,
+              "top": 516.546875,
+              "right": 377,
+              "bottom": 620.546875,
+              "left": 211
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 414,
+      "failures": []
+    },
+    {
+      "label": "chromium-430-reduce",
+      "animated": false,
+      "width": 430,
+      "frameCount": 11,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 160.10000000149012,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 211,
+              "bottom": 624.078125,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 393,
+              "bottom": 624.078125,
+              "left": 219
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 160.10000000149012,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 211,
+              "bottom": 624.078125,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 393,
+              "bottom": 624.078125,
+              "left": 219
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 430,
+      "failures": []
+    },
+    {
+      "label": "webkit-320-no-preference",
+      "animated": true,
+      "width": 320,
+      "frameCount": 147,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2604,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 246,
+              "height": 65,
+              "top": 533.046875,
+              "right": 283,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 246,
+              "height": 65,
+              "top": 606.046875,
+              "right": 283,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2604,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 246,
+              "height": 65,
+              "top": 533.046875,
+              "right": 283,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 246,
+              "height": 65,
+              "top": 606.046875,
+              "right": 283,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 320,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-375-no-preference",
+      "animated": true,
+      "width": 375,
+      "frameCount": 99,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2629,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 301,
+              "height": 65,
+              "top": 533.046875,
+              "right": 338,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 301,
+              "height": 65,
+              "top": 606.046875,
+              "right": 338,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2629,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 533.046875,
+              "width": 301,
+              "height": 65,
+              "top": 533.046875,
+              "right": 338,
+              "bottom": 598.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 606.046875,
+              "width": 301,
+              "height": 65,
+              "top": 606.046875,
+              "right": 338,
+              "bottom": 671.046875,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 375,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-390-no-preference",
+      "animated": true,
+      "width": 390,
+      "frameCount": 111,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2618,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 191,
+              "bottom": 639.234375,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 353,
+              "bottom": 639.234375,
+              "left": 199
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2618,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 191,
+              "bottom": 639.234375,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 535.234375,
+              "width": 154,
+              "height": 104,
+              "top": 535.234375,
+              "right": 353,
+              "bottom": 639.234375,
+              "left": 199
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 390,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-414-no-preference",
+      "animated": true,
+      "width": 414,
+      "frameCount": 94,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2606,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 640.484375,
+          "width": 340,
+          "height": 158,
+          "top": 640.484375,
+          "right": 377,
+          "bottom": 798.484375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 540.484375,
+              "width": 166,
+              "height": 104,
+              "top": 540.484375,
+              "right": 203,
+              "bottom": 644.484375,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 540.484375,
+              "width": 166,
+              "height": 104,
+              "top": 540.484375,
+              "right": 377,
+              "bottom": 644.484375,
+              "left": 211
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2606,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 640.484375,
+          "width": 340,
+          "height": 158,
+          "top": 640.484375,
+          "right": 377,
+          "bottom": 798.484375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 540.484375,
+              "width": 166,
+              "height": 104,
+              "top": 540.484375,
+              "right": 203,
+              "bottom": 644.484375,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 540.484375,
+              "width": 166,
+              "height": 104,
+              "top": 540.484375,
+              "right": 377,
+              "bottom": 644.484375,
+              "left": 211
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 414,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-430-no-preference",
+      "animated": true,
+      "width": 430,
+      "frameCount": 103,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2617,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2617,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-430-reload",
+      "animated": true,
+      "width": 430,
+      "frameCount": 95,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2610,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2610,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-430-portrait-after-rotation",
+      "animated": true,
+      "width": 430,
+      "frameCount": 112,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2621,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 329.078125,
+          "width": 356,
+          "height": 158,
+          "top": 329.078125,
+          "right": 393,
+          "bottom": 487.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 211,
+              "bottom": 333.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 393,
+              "bottom": 333.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2621,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 329.078125,
+          "width": 356,
+          "height": 158,
+          "top": 329.078125,
+          "right": 393,
+          "bottom": 487.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 211,
+              "bottom": 333.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 229.078125,
+              "width": 174,
+              "height": 104,
+              "top": 229.078125,
+              "right": 393,
+              "bottom": 333.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-430-spa-return",
+      "animated": true,
+      "width": 430,
+      "frameCount": 96,
+      "minGap": -4,
+      "finalGap": -4,
+      "worst": {
+        "ms": 2613,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "last": {
+        "ms": 2613,
+        "gap": -4,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 211,
+              "bottom": 648.078125,
+              "left": 37
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 544.078125,
+              "width": 174,
+              "height": 104,
+              "top": 544.078125,
+              "right": 393,
+              "bottom": 648.078125,
+              "left": 219
+            },
+            "transform": "matrix(1, 0, 0, 1, 0, 24)",
+            "inline": "translate(0px, 24px)"
+          }
+        ]
+      },
+      "transition": "transform, box-shadow",
+      "scrollWidth": 430,
+      "failures": [
+        "action cards overlap/approach statistics during animation",
+        "settled hero gap is not 20px"
+      ]
+    },
+    {
+      "label": "webkit-320-reduce",
+      "animated": false,
+      "width": 320,
+      "frameCount": 11,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 152,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 246,
+              "height": 65,
+              "top": 509.046875,
+              "right": 283,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 246,
+              "height": 65,
+              "top": 582.046875,
+              "right": 283,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 152,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 246,
+          "height": 258,
+          "top": 667.046875,
+          "right": 283,
+          "bottom": 925.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 246,
+              "height": 65,
+              "top": 509.046875,
+              "right": 283,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 246,
+              "height": 65,
+              "top": 582.046875,
+              "right": 283,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 320,
+      "failures": []
+    },
+    {
+      "label": "webkit-375-reduce",
+      "animated": false,
+      "width": 375,
+      "frameCount": 9,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 154,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 301,
+              "height": 65,
+              "top": 509.046875,
+              "right": 338,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 301,
+              "height": 65,
+              "top": 582.046875,
+              "right": 338,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 154,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 667.046875,
+          "width": 301,
+          "height": 196,
+          "top": 667.046875,
+          "right": 338,
+          "bottom": 863.046875,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 509.046875,
+              "width": 301,
+              "height": 65,
+              "top": 509.046875,
+              "right": 338,
+              "bottom": 574.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 37,
+              "y": 582.046875,
+              "width": 301,
+              "height": 65,
+              "top": 582.046875,
+              "right": 338,
+              "bottom": 647.046875,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 375,
+      "failures": []
+    },
+    {
+      "label": "webkit-390-reduce",
+      "animated": false,
+      "width": 390,
+      "frameCount": 5,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 155,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 191,
+              "bottom": 615.234375,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 353,
+              "bottom": 615.234375,
+              "left": 199
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 155,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 635.234375,
+          "width": 316,
+          "height": 182,
+          "top": 635.234375,
+          "right": 353,
+          "bottom": 817.234375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 191,
+              "bottom": 615.234375,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 199,
+              "y": 511.234375,
+              "width": 154,
+              "height": 104,
+              "top": 511.234375,
+              "right": 353,
+              "bottom": 615.234375,
+              "left": 199
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 390,
+      "failures": []
+    },
+    {
+      "label": "webkit-414-reduce",
+      "animated": false,
+      "width": 414,
+      "frameCount": 9,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 163,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 640.484375,
+          "width": 340,
+          "height": 158,
+          "top": 640.484375,
+          "right": 377,
+          "bottom": 798.484375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 516.484375,
+              "width": 166,
+              "height": 104,
+              "top": 516.484375,
+              "right": 203,
+              "bottom": 620.484375,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 516.484375,
+              "width": 166,
+              "height": 104,
+              "top": 516.484375,
+              "right": 377,
+              "bottom": 620.484375,
+              "left": 211
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 163,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 640.484375,
+          "width": 340,
+          "height": 158,
+          "top": 640.484375,
+          "right": 377,
+          "bottom": 798.484375,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 516.484375,
+              "width": 166,
+              "height": 104,
+              "top": 516.484375,
+              "right": 203,
+              "bottom": 620.484375,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 211,
+              "y": 516.484375,
+              "width": 166,
+              "height": 104,
+              "top": 516.484375,
+              "right": 377,
+              "bottom": 620.484375,
+              "left": 211
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 414,
+      "failures": []
+    },
+    {
+      "label": "webkit-430-reduce",
+      "animated": false,
+      "width": 430,
+      "frameCount": 8,
+      "minGap": 20,
+      "finalGap": 20,
+      "worst": {
+        "ms": 156,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 211,
+              "bottom": 624.078125,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 393,
+              "bottom": 624.078125,
+              "left": 219
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "last": {
+        "ms": 156,
+        "gap": 20,
+        "stats": {
+          "x": 37,
+          "y": 644.078125,
+          "width": 356,
+          "height": 158,
+          "top": 644.078125,
+          "right": 393,
+          "bottom": 802.078125,
+          "left": 37
+        },
+        "cards": [
+          {
+            "rect": {
+              "x": 37,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 211,
+              "bottom": 624.078125,
+              "left": 37
+            },
+            "transform": "none",
+            "inline": ""
+          },
+          {
+            "rect": {
+              "x": 219,
+              "y": 520.078125,
+              "width": 174,
+              "height": 104,
+              "top": 520.078125,
+              "right": 393,
+              "bottom": 624.078125,
+              "left": 219
+            },
+            "transform": "none",
+            "inline": ""
+          }
+        ]
+      },
+      "transition": "none",
+      "scrollWidth": 430,
+      "failures": []
+    }
+  ],
+  "errors": []
+}
