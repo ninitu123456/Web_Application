@@ -255,6 +255,9 @@ h3 {
   max-width: none;
   padding: 0;
 }
+.page-scroll {
+  display: contents;
+}
 .footer {
   margin-top: 96px;
   background: var(--ink);
@@ -1015,19 +1018,12 @@ h3 {
   .header-actions .post-button {
     display: none;
   }
-  .main {
-    padding-bottom: 96px;
-  }
-  .footer {
-    padding-bottom: 88px;
-  }
   .bottom-nav {
-    position: fixed;
-    z-index: 45;
-    left: 12px;
-    right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    height: 68px;
+    position: relative;
+    z-index: 20;
+    margin: 12px max(12px, env(safe-area-inset-right)) 0
+      max(12px, env(safe-area-inset-left));
+    height: var(--mobile-nav-height);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
@@ -1128,7 +1124,7 @@ main[tabindex="-1"]:focus {
   gap: 0;
 }
 
-/* Bound the mobile thread above the floating nav/visual viewport. Only history
+/* Bound the mobile thread above the dock/visual viewport. Only history
    scrolls; the heading and composer never compete with a 55vh history minimum. */
 @media (max-width: 760px) {
   .messages-page {

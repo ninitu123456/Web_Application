@@ -137,95 +137,109 @@ function Home() {
   const { contextSafe } = useGSAP(
     () => {
       const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
-        intro
-          .from(".home-title .line", {
-            yPercent: 110,
-            duration: 0.9,
-            stagger: 0.12,
-          })
-          .from(
-            ".hero-chip, .home-lead, .home-search, .hero-entry, .hero-stats",
-            { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.08 },
-            "-=0.6",
-          )
-          .from(
-            ".hero-robot",
-            { y: 60, autoAlpha: 0, duration: 1, ease: "back.out(1.4)" },
-            "-=0.9",
-          )
-          .from(
-            ".hero-float",
-            {
-              scale: 0.4,
-              autoAlpha: 0,
-              duration: 0.8,
+      mm.add(
+        {
+          motion: "(prefers-reduced-motion: no-preference)",
+          mobile: "(max-width: 760px)",
+        },
+        (context) => {
+          if (!context.conditions?.motion) return;
+          const scroller = context.conditions.mobile
+            ? (root.current?.closest(".page-scroll") ?? undefined)
+            : undefined;
+          const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
+          intro
+            .from(".home-title .line", {
+              yPercent: 110,
+              duration: 0.9,
               stagger: 0.12,
-              ease: "back.out(1.8)",
-            },
-            "-=0.6",
-          )
-          .from(".hero-hand", { autoAlpha: 0, x: 20, duration: 0.6 }, "-=0.3");
-        // Ambient motion: robot and cards float out of phase, orbit turns.
-        gsap.to(".hero-robot", {
-          y: -14,
-          duration: 2.6,
-          ease: "sine.inOut",
-          yoyo: true,
-          repeat: -1,
-        });
-        gsap.utils.toArray<HTMLElement>(".hero-float").forEach((card, i) => {
-          gsap.to(card, {
-            y: i % 2 ? 12 : -12,
-            rotation: `+=${i % 2 ? -3 : 3}`,
-            duration: 2.4 + i * 0.5,
+            })
+            .from(
+              ".hero-chip, .home-lead, .home-search, .hero-entry, .hero-stats",
+              { y: 24, autoAlpha: 0, duration: 0.7, stagger: 0.08 },
+              "-=0.6",
+            )
+            .from(
+              ".hero-robot",
+              { y: 60, autoAlpha: 0, duration: 1, ease: "back.out(1.4)" },
+              "-=0.9",
+            )
+            .from(
+              ".hero-float",
+              {
+                scale: 0.4,
+                autoAlpha: 0,
+                duration: 0.8,
+                stagger: 0.12,
+                ease: "back.out(1.8)",
+              },
+              "-=0.6",
+            )
+            .from(
+              ".hero-hand",
+              { autoAlpha: 0, x: 20, duration: 0.6 },
+              "-=0.3",
+            );
+          // Ambient motion: robot and cards float out of phase, orbit turns.
+          gsap.to(".hero-robot", {
+            y: -14,
+            duration: 2.6,
             ease: "sine.inOut",
             yoyo: true,
             repeat: -1,
-            delay: i * 0.4,
           });
-        });
-        gsap.to(".hero-orbit", {
-          rotation: 360,
-          transformOrigin: "50% 50%",
-          duration: 60,
-          ease: "none",
-          repeat: -1,
-        });
-        gsap.utils.toArray<HTMLElement>(".stat-value").forEach((element) => {
-          const target = Number(element.dataset.value);
-          const counter = { value: 0 };
-          gsap.to(counter, {
-            value: target,
-            duration: 1.8,
-            delay: 0.6,
-            ease: "power2.out",
-            onUpdate: () => {
-              element.textContent = Math.round(counter.value).toLocaleString(
-                "vi-VN",
-              );
-            },
+          gsap.utils.toArray<HTMLElement>(".hero-float").forEach((card, i) => {
+            gsap.to(card, {
+              y: i % 2 ? 12 : -12,
+              rotation: `+=${i % 2 ? -3 : 3}`,
+              duration: 2.4 + i * 0.5,
+              ease: "sine.inOut",
+              yoyo: true,
+              repeat: -1,
+              delay: i * 0.4,
+            });
           });
-        });
-        gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
-          gsap.from(element, {
-            y: 40,
+          gsap.to(".hero-orbit", {
+            rotation: 360,
+            transformOrigin: "50% 50%",
+            duration: 60,
+            ease: "none",
+            repeat: -1,
+          });
+          gsap.utils.toArray<HTMLElement>(".stat-value").forEach((element) => {
+            const target = Number(element.dataset.value);
+            const counter = { value: 0 };
+            gsap.to(counter, {
+              value: target,
+              duration: 1.8,
+              delay: 0.6,
+              ease: "power2.out",
+              onUpdate: () => {
+                element.textContent = Math.round(counter.value).toLocaleString(
+                  "vi-VN",
+                );
+              },
+            });
+          });
+          gsap.utils.toArray<HTMLElement>(".reveal").forEach((element) => {
+            gsap.from(element, {
+              y: 40,
+              autoAlpha: 0,
+              duration: 0.8,
+              ease: "power3.out",
+              scrollTrigger: { trigger: element, start: "top 85%", scroller },
+            });
+          });
+          gsap.from(".how-card", {
+            y: 50,
             autoAlpha: 0,
             duration: 0.8,
+            stagger: 0.12,
             ease: "power3.out",
-            scrollTrigger: { trigger: element, start: "top 85%" },
+            scrollTrigger: { trigger: ".how-grid", start: "top 80%", scroller },
           });
-        });
-        gsap.from(".how-card", {
-          y: 50,
-          autoAlpha: 0,
-          duration: 0.8,
-          stagger: 0.12,
-          ease: "power3.out",
-          scrollTrigger: { trigger: ".how-grid", start: "top 80%" },
-        });
-      });
+        },
+      );
     },
     { scope: root },
   );

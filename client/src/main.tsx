@@ -59,6 +59,7 @@ function ScrollToTop() {
   const location = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    document.querySelector(".page-scroll")?.scrollTo(0, 0);
   }, [location.pathname]);
   return null;
 }

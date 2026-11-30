@@ -2032,6 +2032,11 @@ dialog.claim-modal {
   .cm-footer .button {
     flex: 1;
     justify-content: center;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+  .cm-footer .button.secondary {
+    flex: 0 0 auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

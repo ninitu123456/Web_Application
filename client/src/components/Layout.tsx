@@ -24,6 +24,24 @@ export function Layout() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  // Safari's keyboard can resize only the visual viewport, without changing dvh.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const update = () => {
+      document.documentElement.style.setProperty(
+        "--visual-height",
+        `${viewport && viewport.scale === 1 ? viewport.height : innerHeight}px`,
+      );
+    };
+    update();
+    viewport?.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+      document.documentElement.style.removeProperty("--visual-height");
+    };
+  }, []);
   useEffect(() => {
     setMenu(false);
     setOpen(false);
@@ -53,7 +71,10 @@ export function Layout() {
     if (!menu) return;
     const close = (event: MouseEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent) {
-        if (event.key === "Escape") setMenu(false);
+        if (event.key === "Escape") {
+          setMenu(false);
+          menuRef.current?.querySelector("button")?.focus();
+        }
         return;
       }
       if (!menuRef.current?.contains(event.target as Node)) setMenu(false);
@@ -146,7 +167,10 @@ export function Layout() {
                     aria-haspopup="menu"
                     aria-expanded={menu}
                     aria-label="Menu tài khoản"
-                    onClick={() => setMenu((value) => !value)}
+                    onClick={() => {
+                      setOpen(false);
+                      setMenu((value) => !value);
+                    }}
                   >
                     <span className="avatar">{initial}</span>
                     <Icon name="chevron" width="16" height="16" />
@@ -213,51 +237,58 @@ export function Layout() {
               aria-expanded={open}
               aria-controls="navigation"
               aria-label="Mở điều hướng"
-              onClick={() => setOpen((value) => !value)}
+              onClick={() => {
+                setMenu(false);
+                setOpen((value) => !value);
+              }}
             >
               <Icon name={open ? "close" : "menu"} />
             </button>
           </div>
         </div>
       </header>
-      <main
-        id="main"
-        className={home ? "main main-wide" : "main"}
-        tabIndex={-1}
-      >
-        <Outlet />
-      </main>
-      <footer className="footer">
-        <div className="footer-inner">
-          <div>
-            <Brand inverse />
-            <p>Nền tảng tìm đồ thất lạc thông minh cho cộng đồng sinh viên.</p>
+      <div className="page-scroll">
+        <main
+          id="main"
+          className={home ? "main main-wide" : "main"}
+          tabIndex={-1}
+        >
+          <Outlet />
+        </main>
+        <footer className="footer">
+          <div className="footer-inner">
+            <div>
+              <Brand inverse />
+              <p>
+                Nền tảng tìm đồ thất lạc thông minh cho cộng đồng sinh viên.
+              </p>
+            </div>
+            <nav aria-label="Liên kết cuối trang">
+              <div>
+                <strong>Khám phá</strong>
+                <Link to="/kham-pha?type=LOST">Đồ bị mất</Link>
+                <Link to="/kham-pha?type=FOUND">Đồ nhặt được</Link>
+              </div>
+              <div>
+                <strong>Tài khoản</strong>
+                <Link to="/dang-bai">Đăng tin</Link>
+                <Link to={user ? "/yeu-cau-cua-toi" : "/dang-nhap"}>
+                  Yêu cầu nhận đồ
+                </Link>
+              </div>
+              <div>
+                <strong>Hỗ trợ</strong>
+                <Link to="/gioi-thieu">Giới thiệu</Link>
+                <Link to="/lien-he">Liên hệ</Link>
+                <Link to="/gioi-thieu#quy-tac">Quy tắc cộng đồng</Link>
+              </div>
+            </nav>
           </div>
-          <nav aria-label="Liên kết cuối trang">
-            <div>
-              <strong>Khám phá</strong>
-              <Link to="/kham-pha?type=LOST">Đồ bị mất</Link>
-              <Link to="/kham-pha?type=FOUND">Đồ nhặt được</Link>
-            </div>
-            <div>
-              <strong>Tài khoản</strong>
-              <Link to="/dang-bai">Đăng tin</Link>
-              <Link to={user ? "/yeu-cau-cua-toi" : "/dang-nhap"}>
-                Yêu cầu nhận đồ
-              </Link>
-            </div>
-            <div>
-              <strong>Hỗ trợ</strong>
-              <Link to="/gioi-thieu">Giới thiệu</Link>
-              <Link to="/lien-he">Liên hệ</Link>
-              <Link to="/gioi-thieu#quy-tac">Quy tắc cộng đồng</Link>
-            </div>
-          </nav>
-        </div>
-        <div className="footer-bottom">
-          © {new Date().getFullYear()} FindIt · UIT
-        </div>
-      </footer>
+          <div className="footer-bottom">
+            © {new Date().getFullYear()} FindIt · UIT
+          </div>
+        </footer>
+      </div>
       <nav className="bottom-nav" aria-label="Điều hướng nhanh">
         <NavLink to="/" end>
           <Icon name="home" />
