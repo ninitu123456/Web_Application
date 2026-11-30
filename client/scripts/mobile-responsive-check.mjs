@@ -5,14 +5,20 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { routes } from "./mobile-audit-routes.mjs";
 import { installFixtures } from "./mobile-fixtures.mjs";
 
 const baseline = process.argv.includes("--baseline");
 const audit = process.argv.includes("--audit");
 const client = fileURLToPath(new URL("../", import.meta.url));
-const artifacts = fileURLToPath(
-  new URL("../../presentation/screenshots/mobile-responsive/", import.meta.url),
-);
+const artifacts =
+  process.env.FINDIT_RESPONSIVE_ARTIFACTS ||
+  fileURLToPath(
+    new URL(
+      "../../presentation/screenshots/mobile-responsive/",
+      import.meta.url,
+    ),
+  );
 await mkdir(artifacts, { recursive: true });
 process.env.VITE_API_BASE_URL = "/api";
 process.env.VITE_AI_VISUAL_SUGGESTIONS_ENABLED = "true";
@@ -48,7 +54,9 @@ const server = await createServer({
 const sockets = new Server(server.httpServer);
 await server.listen();
 const browser = await chromium.launch({
-  channel: process.env.FINDIT_BROWSER_CHANNEL || "chrome",
+  ...(process.env.FINDIT_BROWSER_CHANNEL
+    ? { channel: process.env.FINDIT_BROWSER_CHANNEL }
+    : {}),
   headless: true,
 });
 const results = [],
@@ -59,48 +67,12 @@ const sizes = [
   [375, 812],
   [390, 844],
   [414, 896],
+  [430, 932],
   [768, 1024],
   [1024, 768],
   [1440, 900],
 ];
-const routes = [
-  ["home", "/"],
-  ["explore", "/kham-pha"],
-  ["detail", "/do-vat/2"],
-  ["ai-matching", "/do-vat/1"],
-  ["item-form", "/dang-bai"],
-  ["item-edit", "/do-vat/1/sua"],
-  ["my-items", "/bai-dang-cua-toi"],
-  ["saved", "/da-luu"],
-  ["profile", "/ho-so"],
-  ["settings", "/ho-so/cai-dat"],
-  ["claims", "/yeu-cau-cua-toi"],
-  ["claim-review", "/do-vat/3?tab=claims"],
-  ["chat-list", "/tin-nhan"],
-  ["chat", "/tin-nhan?hoi-thoai=1"],
-  ["notifications", "/thong-bao"],
-  ["reports", "/bao-cao-cua-toi"],
-  ["login", "/dang-nhap"],
-  ["register", "/dang-ky"],
-  ["reset", "/quen-mat-khau"],
-  ["reset-token", "/dat-lai-mat-khau"],
-  ["about", "/gioi-thieu"],
-  ["contact", "/lien-he"],
-  ["search-first", "/dang-bai/tim-truoc"],
-  ["not-found", "/khong-ton-tai"],
-  ["admin", "/quan-tri"],
-  ["admin-items", "/quan-tri/bai-dang"],
-  ["admin-item-detail", "/quan-tri/bai-dang/2"],
-  ["admin-users", "/quan-tri/nguoi-dung"],
-  ["admin-user-detail", "/quan-tri/nguoi-dung/2"],
-  ["admin-claims", "/quan-tri/claims"],
-  ["admin-reports", "/quan-tri/bao-cao"],
-  ["admin-report-detail", "/quan-tri/bao-cao/1"],
-  ["admin-activity", "/quan-tri/nhat-ky"],
-  ["admin-lookups", "/quan-tri/danh-muc-dia-diem"],
-  ["admin-contacts", "/quan-tri/lien-he"],
-  ["admin-disputes", "/quan-tri/khieu-nai"],
-];
+
 try {
   const context = await browser.newContext({
     reducedMotion: "reduce",

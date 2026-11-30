@@ -1,0 +1,16 @@
+[
+  {
+    "engine": "chromium",
+    "baseline": "d763603",
+    "width": 1440,
+    "height": 900,
+    "changedChannels": 0
+  },
+  {
+    "engine": "webkit",
+    "baseline": "d763603",
+    "width": 1440,
+    "height": 900,
+    "changedChannels": 0
+  }
+]

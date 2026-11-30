@@ -336,6 +336,10 @@ export function MessagesPage() {
     const observer = new ResizeObserver(measure);
     const header = document.querySelector(".header");
     if (header) observer.observe(header);
+    const nav = document.querySelector(".bottom-nav");
+    if (nav) observer.observe(nav);
+    const scroller = document.querySelector(".page-scroll");
+    scroller?.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("scroll", measure);
@@ -343,6 +347,7 @@ export function MessagesPage() {
     return () => {
       cancelAnimationFrame(scheduled);
       observer.disconnect();
+      scroller?.removeEventListener("scroll", measure);
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("scroll", measure);
@@ -610,6 +615,7 @@ export function MessagesPage() {
                   <button
                     type="button"
                     className="chat-tool"
+                    aria-label="Đề xuất lịch hẹn"
                     onClick={() => {
                       setScheduleSignal((value) => value + 1);
                       // Open the form where the card sits in the timeline.

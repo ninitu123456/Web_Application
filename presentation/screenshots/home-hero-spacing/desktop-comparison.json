@@ -1,0 +1,14 @@
+[
+  {
+    "engine": "chromium",
+    "width": 1440,
+    "height": 900,
+    "changedChannels": 0
+  },
+  {
+    "engine": "webkit",
+    "width": 1440,
+    "height": 900,
+    "changedChannels": 0
+  }
+]

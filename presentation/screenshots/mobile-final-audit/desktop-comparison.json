@@ -1,0 +1,22 @@
+[
+  {
+    "engine": "chromium",
+    "before": "before-chromium-guest-header-1440.png",
+    "after": "after-chromium-guest-header-1440.png",
+    "width": 1440,
+    "height": 900,
+    "channels": 3,
+    "changedChannels": 0,
+    "sameDimensions": true
+  },
+  {
+    "engine": "webkit",
+    "before": "before-webkit-guest-header-1440.png",
+    "after": "after-webkit-guest-header-1440.png",
+    "width": 1440,
+    "height": 900,
+    "channels": 4,
+    "changedChannels": 0,
+    "sameDimensions": true
+  }
+]

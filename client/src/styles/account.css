@@ -1511,11 +1511,26 @@ button.acc-notice-dot:hover i {
     width: 100%;
   }
   .acc-notice-open {
-    flex-wrap: wrap;
-    padding-left: 12px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    padding: 12px 8px 12px 12px;
+  }
+  .acc-notice-icon {
+    width: 32px;
+    height: 32px;
   }
   .acc-notice time {
-    margin-left: 54px;
+    grid-column: 2;
+    margin: 0;
+  }
+  .acc-notice-dot {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    align-self: flex-start;
+    margin: 8px 0 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
