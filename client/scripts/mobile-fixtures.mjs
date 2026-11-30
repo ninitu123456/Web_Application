@@ -133,7 +133,7 @@ export const dashboard = {
 };
 export async function installFixtures(
   context,
-  { mode = "ready", authenticated = true } = {},
+  { mode = "ready", authenticated = true, role = "ADMIN" } = {},
 ) {
   await context.addInitScript(
     ({ authenticated }) => {
@@ -167,7 +167,7 @@ export async function installFixtures(
         totalPages: 1,
       };
     };
-    if (path === "/users/me") data = user;
+    if (path === "/users/me") data = { ...user, role };
     else if (path.endsWith("unread-count")) data = { unreadCount: 2 };
     else if (
       path === "/categories" ||

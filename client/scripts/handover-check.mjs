@@ -165,11 +165,28 @@ try {
       (el) => el.scrollWidth > el.clientWidth + 1,
     );
     expect(overflow).toBe(false);
-    expect(
-      await panel
-        .locator(".handover-item-summary > div:nth-child(2)")
-        .evaluate((el) => el.getBoundingClientRect().width),
-    ).toBeGreaterThan(90);
+    // The account/chat redesign embeds the card without a repeated item summary.
+    if (await panel.locator(".handover-item-summary").count())
+      expect(
+        await panel
+          .locator(".handover-item-summary > div:nth-child(2)")
+          .evaluate((el) => el.getBoundingClientRect().width),
+      ).toBeGreaterThan(90);
+    for (const person of await panel.locator(".handover-person").all())
+      expect(
+        await person.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true);
+  }
+  async function confirmationState(owner, claimant) {
+    const people = panel.locator(".handover-person");
+    await expect(people).toHaveCount(2);
+    await expect(panel.locator(".handover-person.confirmed")).toHaveCount(
+      Number(owner) + Number(claimant),
+    );
+    for (const [index, confirmed] of [owner, claimant].entries()) {
+      if (confirmed) await expect(people.nth(index)).toHaveClass(/confirmed/);
+      else await expect(people.nth(index)).not.toHaveClass(/confirmed/);
+    }
   }
   let checks = 0;
   for (const width of [320, 390, 768, 1440]) {
@@ -184,14 +201,11 @@ try {
       ]) {
         reset(owner, claimant, complete);
         await open();
-        await expect(
-          panel.getByText(
-            complete
-              ? "Bàn giao thành công"
-              : `${Number(owner) + Number(claimant)}/2 bên xác nhận`,
-            { exact: true },
-          ),
-        ).toBeVisible();
+        await confirmationState(owner, claimant);
+        if (complete)
+          await expect(
+            panel.getByText("Bàn giao thành công", { exact: true }),
+          ).toBeVisible();
         const mine = role === 1 ? owner : claimant;
         await expect(
           panel.getByRole("button", {
@@ -261,9 +275,7 @@ try {
   await expect(
     panel.getByText("Đang tải dữ liệu…", { exact: true }),
   ).toBeVisible();
-  await expect(
-    panel.getByRole("heading", { name: "Bàn giao đồ vật" }),
-  ).toBeVisible();
+  await confirmationState(false, false);
   reset();
   state.dispute = { reason: "Sai món đồ", by: 2, at: stamp, resolvedAt: null };
   await open();
@@ -308,17 +320,13 @@ try {
   reset();
   viewer = 1;
   await open();
-  await expect(
-    panel.getByText("0/2 bên xác nhận", { exact: true }),
-  ).toBeVisible();
+  await confirmationState(false, false);
   state.claimantConfirmedAt = stamp;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(
     panel.getByText("Chờ người giao xác nhận", { exact: true }),
   ).toBeVisible();
-  await expect(
-    panel.getByText("1/2 bên xác nhận", { exact: true }),
-  ).toBeVisible();
+  await confirmationState(false, true);
   state.ownerConfirmedAt = stamp;
   state.claimStatus = claim.status = "COMPLETED";
   item.status = claim.item.status = "RETURNED";
