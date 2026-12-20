@@ -10,8 +10,10 @@ FindIt kết nối người làm mất đồ và người nhặt được đồ 
 
 | Họ tên | MSSV | Vai trò |
 | --- | --- | --- |
-| Nguyễn Ngọc Thiên Tú | 24521911 | Backend Developer |
-| Lương Quốc Đạt | 24520273 | Frontend Developer |
+| Lương Quốc Đạt | 24520273 | R1: User Management & Authentication |
+| Trần Lê Minh Vũ | 24522044 | R2: Lost & Found Management |
+| Đoàn Phương Minh | 24521054 | R3: Search & AI Matching |
+| Lâm Tiến Hưng | 24520594 | R4: Communication & Notification |
 
 ## Chức năng
 
@@ -52,6 +54,8 @@ docs/        Yêu cầu, quy tắc nghiệp vụ, ERD, hợp đồng API, triể
 
 Cần Node.js 24 và MySQL 8.
 
+Nếu nhận source dưới dạng ZIP, giải nén rồi mở terminal tại thư mục chứa `package.json`. Bắt đầu từ `npm ci` trong ví dụ dưới. Chỉ chạy `db:setup` trên database phát triển riêng sau khi điền cấu hình; không dùng cấu hình database production. Không ghi đè `.env` đã có.
+
 ```bash
 git clone https://github.com/ninitu123456/Web_Application.git
 cd Web_Application
@@ -81,6 +85,12 @@ cd client && npm run test:browser     # kiểm thử trình duyệt (Chrome)
 ```
 
 Integration và browser tests tự dựng MySQL riêng và giả lập Cloudinary, nên không đụng tới dữ liệu thật. GitHub Actions chạy toàn bộ trên mỗi pull request.
+
+Hai coverage integrity tests cần Git metadata thật. ZIP GitHub và ZIP nộp bài không chứa `.git`, nên muốn chạy đầy đủ `npm test` hoặc các lệnh `test:coverage*`, hãy dùng Git clone rồi chép source đã sửa từ ZIP sang checkout đó (giữ `.git` của clone). Không dùng `git init`, SHA tự đặt hoặc tắt test để báo coverage PASS. Chi tiết: [kiểm chứng bản nộp](docs/SUBMISSION-REPORT.md).
+
+Các bước kiểm tra frontend còn lại: chạy `npm run typecheck`, `npm run format:check`, `npm run build` trong `client/`. Đối chiếu database từ file, không kết nối MySQL: `npm run db:inventory` tại gốc.
+
+Tạo lại ZIP sạch bằng PowerShell tại gốc: `powershell -ExecutionPolicy Bypass -File scripts/package-source.ps1`. Script chỉ lấy source được Git quản lý và các file bàn giao được liệt kê rõ, loại credentials và sản phẩm build. Không cần xóa môi trường làm việc hiện tại.
 
 ## Tài liệu
 

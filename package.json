@@ -30,6 +30,7 @@
     "db:seed": "node database/scripts/cli.js seed",
     "db:setup": "node database/scripts/cli.js setup",
     "db:verify": "node database/scripts/cli.js verify",
+    "db:inventory": "node database/scripts/check-inventory.js",
     "db:build": "node database/scripts/build.js",
     "db:test": "node --test database/tests/*.test.js",
     "db:test:integration": "node --test database/tests/mysql.integration.js",

@@ -1,4 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  startTransition,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   Link,
   NavLink,
@@ -165,8 +170,11 @@ export function AdminLayout() {
                 aria-label="Đăng xuất"
                 title="Đăng xuất"
                 onClick={() => {
-                  logout();
-                  navigate("/");
+                  // Keep auth and BrowserRouter location updates in one transition.
+                  startTransition(() => {
+                    logout();
+                    navigate("/", { replace: true });
+                  });
                 }}
               >
                 <Icon name="exit" width="18" height="18" />

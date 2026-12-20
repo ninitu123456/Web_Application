@@ -78,7 +78,7 @@ createRoot(document.getElementById("root")!).render(
                     element={
                       <Suspense
                         fallback={
-                          <div className="state" role="status">
+                          <div className="state home-loading" role="status">
                             Đang tải trang chủ…
                           </div>
                         }

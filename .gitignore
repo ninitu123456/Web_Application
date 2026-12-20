@@ -6,3 +6,14 @@ coverage/
 .cache/
 database/test-results/
 *.log
+dist/
+cache/
+logs/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+test-results/
+playwright-report/
+*.zip
