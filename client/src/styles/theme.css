@@ -1369,22 +1369,20 @@ body {
 }
 .settings-form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+.settings-form > .field {
+  margin-bottom: 0;
 }
 .settings-form .actions,
 .settings-form .inline-error {
+  margin: 0;
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
 }
-@media (max-width: 1000px) {
-  .settings-form {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* ---------- Messages ---------- */
 .messages-page .chat-layout {
   display: grid;

@@ -64,11 +64,6 @@ export function AccountSettingsPage() {
             disabled={busy}
             autoComplete="name"
           />
-          <Input
-            label="Email trường (không đổi được)"
-            value={user?.email || ""}
-            readOnly
-          />
           {error && (
             <p className="inline-error" role="alert">
               {error}
