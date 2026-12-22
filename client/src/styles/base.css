@@ -167,6 +167,10 @@ img {
   color: var(--muted);
   font-size: 15px;
 }
+/* Holds the page height while a lazy route loads, so the footer stays put. */
+.route-fallback {
+  min-height: 100vh;
+}
 .state h3,
 .state h1 {
   color: var(--ink);
