@@ -20,90 +20,111 @@ export async function realAiBrowser({ url, email, password, artifacts }) {
     const page = await context.newPage(),
       errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(url + "/dang-nhap");
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
-    await page
-      .getByRole("button", { name: "Đăng nhập →", exact: true })
-      .click();
-    await expect(page).toHaveURL(url + "/");
-    await expect(
-      page.getByRole("link", { name: "Đồ của tôi", exact: true }).first(),
-    ).toBeVisible();
-    return {
-      async loginAs(email, password) {
-        if (await page.locator(".account summary").count()) {
-          await page.locator(".account summary").click();
-          await page
-            .getByRole("button", { name: "Đăng xuất", exact: true })
-            .click();
-        }
-        await page.goto(url + "/dang-nhap");
-        await page.getByLabel("Email", { exact: true }).fill(email);
-        await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+    async function loginAs(email, password) {
+      const accountMenu = page.getByRole("button", {
+        name: "Menu tài khoản",
+        exact: true,
+      });
+      if (await accountMenu.isVisible()) {
+        await accountMenu.click();
         await page
-          .getByRole("button", { name: "Đăng nhập →", exact: true })
+          .getByRole("menuitem", { name: "Đăng xuất", exact: true })
           .click();
-        // The footer also contains this link while logged out. Wait for login navigation.
-        await expect(page).toHaveURL(url + "/");
-        await expect(
-          page.getByRole("link", { name: "Đồ của tôi", exact: true }).first(),
-        ).toBeVisible();
-      },
+        await expect(accountMenu).toBeHidden();
+      }
+      await page.goto(url + "/dang-nhap");
+      await page.getByLabel("Email", { exact: true }).fill(email);
+      await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+      await page
+        .getByRole("button", { name: "Đăng nhập →", exact: true })
+        .click();
+      await expect(page).toHaveURL(url + "/");
+      await accountMenu.click();
+      const ownPosts = page.getByRole("menuitem", {
+        name: "Đồ của tôi",
+        exact: true,
+      });
+      await expect(ownPosts).toBeVisible();
+      await expect(ownPosts).toHaveAttribute("href", "/bai-dang-cua-toi");
+      await expect(page.locator(".account-head small")).toHaveText(email);
+      await page.keyboard.press("Escape");
+      await expect(ownPosts).toBeHidden();
+    }
+    await loginAs(email, password);
+    return {
+      loginAs,
       async upload(itemId, images) {
         await page.goto(url + `/do-vat/${itemId}/sua`);
         await expect(
           page.getByRole("heading", {
-            name: "Chỉnh sửa bài đăng",
+            name: "Sửa tin đăng",
             exact: true,
           }),
         ).toBeVisible();
         await page.locator('input[type="file"]').setInputFiles(images);
+        for (let step = 0; step < 3; step++) {
+          const next = page.getByRole("button", {
+            name: "Tiếp tục",
+            exact: true,
+          });
+          if (!(await next.isVisible())) break;
+          await next.click();
+        }
+        await expect(
+          page.getByRole("region", { name: "Xem trước tin đăng" }),
+        ).toBeVisible();
         const uploaded = page.waitForResponse(
           (response) =>
             response.url().endsWith(`/api/items/${itemId}/images`) &&
             response.request().method() === "POST",
         );
         await page
-          .getByRole("button", { name: "Lưu thay đổi →", exact: true })
+          .getByRole("button", { name: "Lưu thay đổi", exact: true })
           .click();
         assert.equal((await uploaded).status(), 201);
         await expect(page).toHaveURL(url + `/do-vat/${itemId}`);
       },
       async suggestions(itemId, expected, screenshot) {
-        await page.goto(url + `/do-vat/${itemId}`);
-        const panel = page.locator(".visual-suggestions");
+        await page.goto(url + `/do-vat/${itemId}?tab=matches`);
+        const panel = page.locator(".ai-suggestions");
+        await expect(panel).toBeVisible();
         await expect(
-          panel.getByRole("heading", { name: "Giống về hình ảnh" }),
+          panel.getByRole("heading", { name: "Gợi ý từ AI" }),
         ).toBeVisible();
-        await expect(panel.locator(".visual-suggestion-card")).toHaveCount(
-          expected.length,
-        );
+        const visualRows = panel.locator(".ai-row.visual-suggestion");
+        await expect(visualRows).toHaveCount(expected.length);
         for (const [index, item] of expected.entries()) {
-          const card = panel.locator(".visual-suggestion-card").nth(index);
+          const card = visualRows.nth(index);
+          await expect(card).toHaveAttribute(
+            "data-item-id",
+            String(item.itemId),
+          );
           await expect(card.locator("h3")).toHaveText(item.title);
-          await expect(card.locator(".similarity-band")).toHaveText(
+          const band =
             item.cosineScore >= 0.85
               ? "Rất giống"
               : item.cosineScore >= 0.7
                 ? "Khá giống"
-                : "Có thể liên quan",
-          );
+                : "Có thể liên quan";
+          await expect(
+            card.locator(".ai-source").filter({ hasText: "Giống về hình ảnh" }),
+          ).toHaveText(`Giống về hình ảnh · ${band}`);
           await expect(card).not.toContainText(item.cosineScore.toFixed(3));
-          await expect(card.locator(".card-image img")).toBeVisible();
-          await card.locator(".card-image img").scrollIntoViewIfNeeded();
+          const image = card.locator(".ai-thumb img").last();
+          await expect(image).toBeVisible();
+          await image.scrollIntoViewIfNeeded();
           await expect
             .poll(() =>
-              card
-                .locator(".card-image img")
-                .evaluate((image) => image.complete && image.naturalWidth > 0),
+              image.evaluate(
+                (image) => image.complete && image.naturalWidth > 0,
+              ),
             )
             .toBe(true);
         }
         await expect(panel.getByText(/Dữ liệu minh họa/)).toHaveCount(0);
         if (!expected.length)
           await expect(
-            panel.getByText("Chưa có gợi ý hình ảnh phù hợp", { exact: true }),
+            panel.getByText("Chưa có gợi ý đồ vật phù hợp", { exact: true }),
           ).toBeVisible();
         if (screenshot)
           for (const width of [390, 1440]) {
