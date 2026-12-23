@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { routes } from "./mobile-audit-routes.mjs";
-import { installFixtures } from "./mobile-fixtures.mjs";
+import { installFixtures, user } from "./mobile-fixtures.mjs";
 
 const baseline = process.argv.includes("--baseline");
 const audit = process.argv.includes("--audit");
@@ -147,6 +147,43 @@ try {
         .waitFor({ state: "attached", timeout: 15000 });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(100);
+      if (name === "settings" && !baseline && !audit) {
+        const form = page.locator(".settings-form");
+        const fullName = form.getByLabel("Họ và tên", { exact: true });
+        await expect(fullName).toBeVisible();
+        await expect(fullName).toBeEditable();
+        await expect(form.locator("input")).toHaveCount(1);
+        await expect(form.getByText(/Email trường/)).toHaveCount(0);
+        await expect(
+          form.locator("input[type='email'], input[readonly]"),
+        ).toHaveCount(0);
+        await expect(
+          form.getByRole("link", { name: "Đổi mật khẩu", exact: true }),
+        ).toHaveAttribute("href", "/quen-mat-khau");
+        await expect(
+          form.getByRole("link", { name: "Đổi mật khẩu", exact: true }),
+        ).toBeVisible();
+        await expect(
+          form.getByRole("button", { name: "Lưu thay đổi", exact: true }),
+        ).toBeVisible();
+        await expect(page.locator(".acc-profile small")).toContainText(
+          user.email,
+        );
+        const formBox = await form.boundingBox();
+        const inputBox = await fullName.boundingBox();
+        const actionsBox = await form.locator(".actions").boundingBox();
+        expect(formBox).not.toBeNull();
+        expect(inputBox).not.toBeNull();
+        expect(actionsBox).not.toBeNull();
+        expect(Math.abs(inputBox.x - formBox.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(inputBox.width - formBox.width)).toBeLessThanOrEqual(1);
+        expect(
+          actionsBox.y - (inputBox.y + inputBox.height),
+        ).toBeGreaterThanOrEqual(13);
+        expect(
+          actionsBox.y - (inputBox.y + inputBox.height),
+        ).toBeLessThanOrEqual(15);
+      }
       const geometry = await page.evaluate(() => ({
         width: innerWidth,
         scroll: document.documentElement.scrollWidth,

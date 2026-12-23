@@ -11,6 +11,21 @@ import { createHash } from 'node:crypto';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const reportPaths = ['server/coverage-summary.json', 'server/lcov.info', 'database/coverage-summary.json', 'database/lcov.info'];
 
+test('ZIP coverage refuses missing Git metadata before creating artifacts', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'findit-zip-coverage-'));
+  try {
+    await mkdir(join(directory, 'scripts'));
+    const module = join(directory, 'scripts/coverage-support.mjs');
+    await cp(resolve(root, 'scripts/coverage-support.js'), module);
+    const zipCoverage = await import(pathToFileURL(module).href);
+    assert.throws(() => zipCoverage.sha(), /Git clone.*ZIP archives omit \.git/);
+    const output = join(directory, 'coverage');
+    await assert.rejects(zipCoverage.collect('unit', output), /Git clone/);
+    await assert.rejects(zipCoverage.merge(output), /Git clone/);
+    await assert.rejects(access(output));
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
 test('coverage CI pins the same exact Node runtime for producers and merge', async () => {
   const workflow = (await readFile(resolve(root, '.github/workflows/tests.yml'), 'utf8')).replace(/\r\n/g, '\n');
   assert.match(workflow, /^  COVERAGE_NODE_VERSION: '\d+\.\d+\.\d+'$/m);

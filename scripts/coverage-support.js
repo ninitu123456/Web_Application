@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { resolve, relative, sep, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { existsSync, realpathSync } from 'node:fs';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -20,7 +21,20 @@ export const artifactContract = Object.freeze({
   reporters: Object.freeze(['json-summary', 'lcov']),
   reports: Object.freeze(['coverage-summary.json', 'lcov.info'])
 });
-export const sha = () => execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).trim();
+export function sha() {
+  const instructions = 'Coverage integrity requires a Git clone with real HEAD metadata. ZIP archives omit .git. Clone the repository and copy the submitted sources into that checkout, preserving its .git; do not invent a SHA or initialize replacement history. See docs/SUBMISSION-REPORT.md.';
+  // Never accidentally use the HEAD of a parent repository around a ZIP.
+  if (!existsSync(join(root, '.git'))) throw new Error(instructions);
+  try {
+    const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    if (realpathSync(git(['rev-parse', '--show-toplevel'])) !== realpathSync(resolve(root))) throw new Error('Git root mismatch');
+    const value = git(['rev-parse', '--verify', 'HEAD^{commit}']);
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value)) throw new Error('Invalid Git commit identity');
+    return value;
+  } catch (cause) {
+    throw new Error(`${instructions} Git must also trust this checkout and be available on PATH.`, { cause });
+  }
+}
 export async function files(directory) {
   const result = [];
   for (const entry of await readdir(resolve(root, directory), { withFileTypes: true })) {
@@ -118,6 +132,7 @@ export async function report(raw, output, source) {
 }
 export async function collect(mode, base) {
   if (!['unit', 'integration'].includes(mode)) throw new Error('Invalid coverage mode');
+  const commit = sha();
   const before = await inventory(), directory = join(base, mode);
   await mkdir(base, { recursive: true }); await freshDirectory(directory);
   const raw = join(directory, 'raw'); await mkdir(raw);
@@ -128,6 +143,7 @@ export async function collect(mode, base) {
   validateEvidence(entries, expectedTests, mode === 'integration');
   const after = await inventory();
   if (before.sourceHash !== after.sourceHash) throw new Error('Sources changed during coverage');
+  if (sha() !== commit) throw new Error('Coverage source SHA changed during collection');
   const provider = JSON.parse(await readFile(resolve(root, 'node_modules/c8/package.json'), 'utf8')).version;
   await report(raw, directory, before.source);
   const reports = reportDigests(await reportSet(directory, before.source));
@@ -135,6 +151,7 @@ export async function collect(mode, base) {
   await writeFile(join(directory, 'manifest.json'), JSON.stringify({ schema: artifactContract.version, contract: artifactContract, mode, sha: sha(), sourceHash: before.sourceHash, manifest: before.manifest, source: before.source, tests: expectedTests, root, node: process.version, provider, totals, raw: entries.map(({ name, sha256 }) => ({ name, sha256 })), reports }, null, 2));
 }
 export async function merge(base) {
+  sha(); // Fail before reading/writing coverage artifacts when Git metadata is absent.
   const current = await inventory(), metadata = [];
   for (const mode of ['unit', 'integration']) {
     const directory = join(base, mode), data = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8'));

@@ -1,6 +1,6 @@
 import { Icon } from "./Icon";
 import { useChat } from "../lib/chat";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import {
   Link,
   NavLink,
@@ -219,8 +219,11 @@ export function Layout() {
                         role="menuitem"
                         className="danger-link"
                         onClick={() => {
-                          logout();
-                          navigate("/");
+                          // Keep auth and BrowserRouter location updates in one transition.
+                          startTransition(() => {
+                            logout();
+                            navigate("/", { replace: true });
+                          });
                         }}
                       >
                         <Icon name="exit" /> Đăng xuất

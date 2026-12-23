@@ -9,7 +9,7 @@ import type { ContactTopic } from "../lib/types";
 
 // Support inbox for the contact form; set VITE_SUPPORT_EMAIL when deploying.
 const SUPPORT_EMAIL =
-  import.meta.env.VITE_SUPPORT_EMAIL || "24521911@gm.uit.edu.vn";
+  import.meta.env.VITE_SUPPORT_EMAIL || "24520273@gm.uit.edu.vn";
 
 export function AboutPage() {
   return (

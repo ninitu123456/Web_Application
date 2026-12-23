@@ -176,6 +176,11 @@ img {
   color: var(--ink);
   margin: 0;
 }
+.home-loading {
+  /* Reserve space while the lazy home bundle loads, keeping the footer below the viewport. */
+  min-height: 100vh;
+  min-height: 100svh;
+}
 .state p {
   max-width: 580px;
   margin: 0 0 16px;

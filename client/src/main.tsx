@@ -81,7 +81,7 @@ createRoot(document.getElementById("root")!).render(
                           // Reserve a full viewport while the home chunk loads
                           // so the footer does not jump (layout shift / CLS).
                           <div className="route-fallback">
-                            <div className="state" role="status">
+                            <div className="state home-loading" role="status">
                               Đang tải trang chủ…
                             </div>
                           </div>

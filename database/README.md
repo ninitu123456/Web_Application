@@ -14,6 +14,19 @@ Database MySQL 8 của FindIt, triển khai theo [ERD](../docs/erd.md), [yêu c�
 | `scripts/` | CLI `init`, `migrate`, `seed`, `setup`, `verify`, `build` và runner kiểm thử cô lập |
 | `tests/` | Unit và integration tests |
 
+### Phân công và đối chiếu bản nộp
+
+Tổng cộng **32 bảng nghiệp vụ, 237 cột**, không tính bảng kỹ thuật `_schema_migrations`. Số cột tính sau toàn bộ ALTER: `users.session_version`, `reports.active_target_key`, `notifications.event_key`, `conversations.cleared_low` và `cleared_high`.
+
+| Module | Thành viên | Bảng | Cột | Phạm vi |
+| --- | --- | ---: | ---: | --- |
+| R1 | Lương Quốc Đạt – 24520273 | 5 | 38 | `roles`, `users`, `password_reset_tokens`, `reports`, `activity_logs` |
+| R2 | Trần Lê Minh Vũ – 24522044 | 10 | 62 | `categories`, `locations`, `items`, `item_images`, `claims`, `item_verification_questions`, `claim_answers`, `saved_items`, `item_views`, `claim_handovers` |
+| R3 | Đoàn Phương Minh – 24521054 | 12 | 92 | `matches` và 11 bảng AI (`item_image_embeddings`, `ai_visual_jobs`, `ai_visual_candidates`, `ai_visual_catalog_state`, `ai_visual_snapshots`, `ai_visual_snapshot_results`, `ai_visual_notification_preferences`, `ai_visual_notification_decisions`, `ai_visual_notification_outbox`, `ai_visual_pair_alerts`, `ai_visual_demo_entities`) |
+| R4 | Lâm Tiến Hưng – 24520594 | 5 | 45 | `notifications`, `email_outbox`, `conversations`, `messages`, `contact_messages` |
+
+Chạy `npm run db:inventory` để đối chiếu tên bảng/cột của source, SQL export và 38 migrations bằng thao tác đọc file. Lệnh không kết nối MySQL và không sửa schema. Đây là kết quả kiểm tra source; cấu trúc MySQL thực tế vẫn cần thành viên giữ database xác nhận riêng, không được suy ra là đã PASS integration trên database đó.
+
 ### Danh sách migration
 
 | Tiền tố | Nội dung |
